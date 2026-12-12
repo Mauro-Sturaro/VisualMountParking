@@ -56,6 +56,12 @@ namespace VisualMountParking
         public double FastTimeMultiplier { get; set; }
         public double FastRateMultiplier { get; set; }
         public double PositionTolerance { get; set; }
+
+        // Attesa dopo ogni movimento di AutoPark prima di acquisire l'immagine (secondi)
+        public double SettleSeconds { get; set; }
+        // Tempo massimo complessivo di movimento per una procedura AutoPark (secondi);
+        // 0 = automatico (5 volte la somma dei tempi di movimento veloce RA + DEC)
+        public double MaxAutoParkMoveSeconds { get; set; }
         #endregion
 
         #region Private Methods
@@ -139,6 +145,10 @@ namespace VisualMountParking
                 cfg.FastRateMultiplier = 2;
             if (cfg.FastTimeMultiplier < 1)
                 cfg.FastTimeMultiplier = 3;
+            if (cfg.SettleSeconds <= 0)
+                cfg.SettleSeconds = 0.5;
+            if (cfg.MaxAutoParkMoveSeconds < 0)
+                cfg.MaxAutoParkMoveSeconds = 0;
             if (cfg.AutoParkAR is null)
                 cfg.AutoParkAR = new AutoParkSetting();
             if (cfg.AutoParkDec is null)

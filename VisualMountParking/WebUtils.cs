@@ -8,6 +8,7 @@ using System.Net;
 using System.Net.Http;
 using System.Runtime.InteropServices.ComTypes;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
 namespace VisualMountParking
@@ -23,7 +24,23 @@ namespace VisualMountParking
 		private static readonly HttpClient _httpClient = new HttpClient(new HttpClientHandler
 		{
 			ServerCertificateCustomValidationCallback = (message, cert, chain, sslPolicyErrors) => true
-		});
+		})
+		{
+			Timeout = TimeSpan.FromSeconds(10)
+		};
+
+		/// <summary>
+		/// Nasconde le credenziali di un URL (user:pwd@host, password=..., pwd=..., token=...)
+		/// prima di scriverlo in un log.
+		/// </summary>
+		public static string MaskSecrets(string url)
+		{
+			if (string.IsNullOrEmpty(url))
+				return url;
+			var masked = Regex.Replace(url, @"(://[^/:@]+:)[^/@]*@", "$1***@");
+			masked = Regex.Replace(masked, @"((?:password|pwd|passwd|token)=)[^&]*", "$1***", RegexOptions.IgnoreCase);
+			return masked;
+		}
 
 		private Bitmap LoadFromFile(string source)
 		{

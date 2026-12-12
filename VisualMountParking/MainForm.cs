@@ -51,6 +51,8 @@ namespace VisualMountParking
             UpdateThemeToggleIcon();
             UpdateImageSizeIcon();
             pnlImageBorder.BackColor = Theme.Palette.Surface;
+            foreach (var caption in new[] { lblRaCaption, lblDecCaption, lblAltCaption, lblAzCaption, lblPierCaption })
+                caption.ForeColor = Theme.Palette.TextSecondary;
             UpdateMovementButtons();
         }
 
@@ -384,14 +386,14 @@ namespace VisualMountParking
         private async void btDecLow_Click(object sender, EventArgs e)
         {
             MoveButtonsActive = true;
-            await RotateAxis(TelescopeAxes.axisSecondary, -config.MoveDecRate, config.MoveRaTime);
+            await RotateAxis(TelescopeAxes.axisSecondary, -config.MoveDecRate, config.MoveDecTime);
             MoveButtonsActive = false;
         }
 
         private async void btDecHigh_Click(object sender, EventArgs e)
         {
             MoveButtonsActive = true;
-            await RotateAxis(TelescopeAxes.axisSecondary, config.MoveDecRate, config.MoveRaTime);
+            await RotateAxis(TelescopeAxes.axisSecondary, config.MoveDecRate, config.MoveDecTime);
             MoveButtonsActive = false;
         }
 
@@ -409,7 +411,7 @@ namespace VisualMountParking
             {
                 await _MyTelescope.RotateAxisAsync(axis, rate, time, _CancellationTokenSource.Token);
             }
-            catch (TaskCanceledException) { }
+            catch (OperationCanceledException) { }
             catch (Exception ex)
             {
                 MessageBox.Show(ex.Message, ex.GetType().Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -431,6 +433,7 @@ namespace VisualMountParking
                 MessageBox.Show(ex.Message, ex.GetType().Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             UpdateMovementButtons();
+            UpdatePositionDisplay();
         }
 
         private void UpdateMovementButtons()
@@ -445,7 +448,8 @@ namespace VisualMountParking
                 lblConnectionStatus.Text = "Connected";
                 lblConnectionStatus.ForeColor = palette.Success;
                 btPark.Enabled = true;
-                if (_MyTelescope.TelescopeState == TelescopeState.AtPark)
+                var state = _MyTelescope.TelescopeState;
+                if (state == TelescopeState.AtPark)
                 {
                     btPark.Text = "Unpark";
                     canMove = false;
@@ -453,9 +457,10 @@ namespace VisualMountParking
                 else
                 {
                     btPark.Text = "Park";
-                    canMove = true;
+                    // Stato non leggibile (errore del driver): niente movimenti finché non torna valido
+                    canMove = state != TelescopeState.Unknown;
                 }
-                SetMoving(_MyTelescope.TelescopeState == TelescopeState.Moving);
+                SetMoving(state == TelescopeState.Moving);
             }
             else
             {
@@ -467,7 +472,8 @@ namespace VisualMountParking
                 SetMoving(false);
             }
 
-            btSTOP.Enabled = canMove;
+            // STOP sempre disponibile con la montatura connessa
+            btSTOP.Enabled = connected;
             MoveButtonsEnabled( canMove && !MoveButtonsActive);
         }
 
@@ -516,7 +522,18 @@ namespace VisualMountParking
         {
             timerImage.Stop();
             timerMountStat.Stop();
-            _MyTelescope.Disconnect();
+            // Fermare eventuali movimenti in corso prima di disconnettere: alcuni driver non
+            // interrompono un MoveAxis alla disconnessione.
+            try
+            {
+                _CancellationTokenSource?.Cancel();
+                _MyTelescope?.StopAnyMovement();
+                _MyTelescope?.Disconnect();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"MainForm_FormClosing: {ex.Message}");
+            }
         }
 
         private async void btPark_Click(object sender, EventArgs e)
@@ -539,6 +556,52 @@ namespace VisualMountParking
         {
             // aggiorna in polling i bottoni in funzione dello stato della montatura
             UpdateMovementButtons();
+            UpdatePositionDisplay();
+        }
+
+        private void UpdatePositionDisplay()
+        {
+            var pos = _MyTelescope?.GetPosition();
+            lblRaValue.Text = FormatHours(pos?.RightAscension);
+            lblDecValue.Text = FormatDegrees(pos?.Declination, signed: true);
+            lblAltValue.Text = FormatDegrees(pos?.Altitude, signed: true);
+            lblAzValue.Text = FormatDegrees(pos?.Azimuth, signed: false);
+            lblPierValue.Text = FormatPierSide(pos?.SideOfPier);
+        }
+
+        private const string NoValue = "—";
+
+        private static string FormatHours(double? hours)
+        {
+            if (!hours.HasValue || double.IsNaN(hours.Value))
+                return NoValue;
+            var totalSeconds = (long)Math.Round(hours.Value * 3600);
+            totalSeconds = ((totalSeconds % 86400) + 86400) % 86400;
+            return $"{totalSeconds / 3600:00}h{totalSeconds / 60 % 60:00}m{totalSeconds % 60:00}s";
+        }
+
+        private static string FormatDegrees(double? degrees, bool signed)
+        {
+            if (!degrees.HasValue || double.IsNaN(degrees.Value))
+                return NoValue;
+            var value = degrees.Value;
+            var sign = value < 0 ? "-" : (signed ? "+" : "");
+            var totalSeconds = (long)Math.Round(Math.Abs(value) * 3600);
+            var d = totalSeconds / 3600;
+            return signed
+                ? $"{sign}{d:00}°{totalSeconds / 60 % 60:00}'{totalSeconds % 60:00}\""
+                : $"{sign}{d:000}°{totalSeconds / 60 % 60:00}'{totalSeconds % 60:00}\"";
+        }
+
+        private static string FormatPierSide(PierSide? side)
+        {
+            switch (side)
+            {
+                case PierSide.pierEast: return "East";
+                case PierSide.pierWest: return "West";
+                case PierSide.pierUnknown: return "Unknown";
+                default: return NoValue;
+            }
         }
 
         private async void btAutoPark_Click(object sender, EventArgs e)
@@ -548,26 +611,52 @@ namespace VisualMountParking
 
             _CancellationTokenSource?.Cancel();
             _CancellationTokenSource = new CancellationTokenSource();
+            UpdateMovementButtons();
+            ShowLog();
+            _vpDriver.Logger = LogWriter;
             try
             {
-                _vpDriver.Logger = LogWriter;
                 var success = await _vpDriver.SlaveToReference(_CancellationTokenSource.Token);
+                if (!success)
+                    MessageBox.Show(this, "AutoPark finished but the markers are NOT within tolerance.\r\nCheck the log before parking.",
+                        "AutoPark", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
-            catch (Exception ex)  { 
-                Debug.WriteLine(ex.Message);
+            catch (OperationCanceledException)
+            {
+                LogWriter($"[{DateTime.Now:HH:mm:ss}] AutoPark cancelled\r\n");
+            }
+            catch (Exception ex)
+            {
+                // Qualunque interruzione va resa visibile: la montatura può essere rimasta
+                // a metà strada.
+                _MyTelescope.StopAnyMovement();
+                LogWriter($"[{DateTime.Now:HH:mm:ss}] AutoPark FAILED: {ex.Message}\r\n");
+                MessageBox.Show(this, ex.Message, "AutoPark failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
             finally
             {
                 MoveButtonsActive = false;
+                UpdateMovementButtons();
+                await RefreshImage();
             }
         }
 
         private void LogWriter(string msg)
         {
-            log?.Write(msg);
+            if (log == null || log.IsDisposed)
+                return;
+            log.Write(msg);
         }
 
         LogForm log;
+
+        private void ShowLog()
+        {
+            if (log == null || log.IsDisposed)
+                log = new LogForm();
+            if (!log.Visible)
+                log.Show(this);
+        }
 
         private async void tbLum_ValueChanged(object sender, EventArgs e)
         {

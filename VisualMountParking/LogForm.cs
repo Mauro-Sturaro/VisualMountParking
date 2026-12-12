@@ -18,11 +18,18 @@ namespace VisualMountParking
 		}
 		public void WriteLine(string message)
 		{
-			txt.Text = txt.Text + message + "\r\n";
+			Write(message + "\r\n");
 		}
 		public void Write(string message)
 		{
-			txt.Text = txt.Text + message;
+			if (IsDisposed)
+				return;
+			if (InvokeRequired)
+			{
+				BeginInvoke(new Action<string>(Write), message);
+				return;
+			}
+			txt.AppendText(message);
 		}
 	}
 

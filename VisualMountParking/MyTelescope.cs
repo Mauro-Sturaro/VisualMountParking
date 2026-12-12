@@ -47,11 +47,53 @@ namespace VisualMountParking
             {
                 if (!IsTelescopeConnected)
                     return TelescopeState.Disconnected;
-                if (_Telescope.AtPark)
-                    return TelescopeState.AtPark;
-                if (_Telescope.Slewing || _Telescope.Tracking)
-                    return TelescopeState.Moving;
-                return TelescopeState.Quiet;
+                try
+                {
+                    if (_Telescope.AtPark)
+                        return TelescopeState.AtPark;
+                    if (_Telescope.Slewing || _Telescope.Tracking)
+                        return TelescopeState.Moving;
+                    return TelescopeState.Quiet;
+                }
+                catch (Exception ex)
+                {
+                    // Letta in polling dal timer di stato: un errore del driver non deve
+                    // far cadere l'applicazione.
+                    Debug.WriteLine($"TelescopeState: driver threw: {ex.Message}");
+                    return TelescopeState.Unknown;
+                }
+            }
+        }
+
+        /// <summary>
+        /// Coordinate come riportate dal driver (non verificate: la montatura può aver perso
+        /// la posizione). null se non connessa; i singoli valori sono null se il driver non
+        /// li fornisce o lancia un errore.
+        /// </summary>
+        internal MountPosition GetPosition()
+        {
+            if (!IsTelescopeConnected)
+                return null;
+            return new MountPosition
+            {
+                RightAscension = TryRead(() => _Telescope.RightAscension),
+                Declination = TryRead(() => _Telescope.Declination),
+                Altitude = TryRead(() => _Telescope.Altitude),
+                Azimuth = TryRead(() => _Telescope.Azimuth),
+                SideOfPier = TryRead(() => _Telescope.SideOfPier),
+            };
+        }
+
+        private static T? TryRead<T>(Func<T> read) where T : struct
+        {
+            try
+            {
+                return read();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"GetPosition: driver threw: {ex.Message}");
+                return null;
             }
         }
 
@@ -108,12 +150,26 @@ namespace VisualMountParking
 
             if (!IsTelescopeConnected)
                 return;
+            // Ogni comando è indipendente: se uno fallisce si provano comunque gli altri
+            try { _Telescope.MoveAxis(TelescopeAxes.axisPrimary, 0); } catch (Exception ex) { Debug.WriteLine($"StopAnyMovement MoveAxis RA: {ex.Message}"); }
+            try { _Telescope.MoveAxis(TelescopeAxes.axisSecondary, 0); } catch (Exception ex) { Debug.WriteLine($"StopAnyMovement MoveAxis DEC: {ex.Message}"); }
+            try { _Telescope.AbortSlew(); } catch (Exception ex) { Debug.WriteLine($"StopAnyMovement AbortSlew: {ex.Message}"); }
+            SetTrackingOff();
+        }
+
+        internal void SetTrackingOff()
+        {
+            if (!IsTelescopeConnected)
+                return;
             try
             {
-                _Telescope.AbortSlew();
-            } catch { }
-            if (_Telescope.CanSetTracking)
-                _Telescope.Tracking = false;
+                if (_Telescope.CanSetTracking && _Telescope.Tracking)
+                    _Telescope.Tracking = false;
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"SetTrackingOff: {ex.Message}");
+            }
         }
 
         public async Task RotateAxisAsync(TelescopeAxes axis, double rate, double time, CancellationToken cancellationToken)
@@ -123,6 +179,9 @@ namespace VisualMountParking
 
             if (_Telescope.AtPark)
                 throw new InvalidOperationException("Mount is At Park");
+
+            if (!_Telescope.CanMoveAxis(axis))
+                throw new InvalidOperationException($"The driver does not support MoveAxis on {axis}");
 
             var validRate = AdjustTelescopeRate(axis, rate);
 //            Debug.WriteLine($"Axis {axis}, desiredRate={rate}, validRate={validRate}");
@@ -139,7 +198,9 @@ namespace VisualMountParking
             {
                 _Telescope.MoveAxis(axis, 0);
                 _Telescope.AbortSlew();
-                await Task.Delay(100, cancellationToken);
+                // Senza token: anche se l'operazione è stata annullata il controllo sotto
+                // deve essere eseguito (prima un annullamento lo saltava).
+                await Task.Delay(100);
                 if (_Telescope.Slewing)
                 {
                     _Telescope.AbortSlew();
@@ -157,6 +218,8 @@ namespace VisualMountParking
 
 
             var allowedRates = GetTelescopeRates(axis);
+            if (allowedRates.Count == 0)
+                throw new InvalidOperationException($"The driver reports no valid MoveAxis rates for {axis}");
 
             foreach (IRate rate in allowedRates)
             {
@@ -199,7 +262,7 @@ namespace VisualMountParking
             {
                 _Telescope.Unpark();
             }
-            _Telescope.Tracking = false; // valid only when unparked
+            SetTrackingOff(); // valid only when unparked
             await Task.Run(() =>
             {
                 Debug.WriteLine($"[{DateTime.Now}]Start Park command");
@@ -215,7 +278,7 @@ namespace VisualMountParking
                 return;
 
             _Telescope.Unpark();
-            _Telescope.Tracking = false;
+            SetTrackingOff();
         }
 
         internal string GetRatesTxt()
@@ -240,5 +303,12 @@ namespace VisualMountParking
         }
     }
 
-
+    internal class MountPosition
+    {
+        public double? RightAscension { get; set; } // ore
+        public double? Declination { get; set; }    // gradi
+        public double? Altitude { get; set; }       // gradi
+        public double? Azimuth { get; set; }        // gradi
+        public PierSide? SideOfPier { get; set; }
+    }
 }

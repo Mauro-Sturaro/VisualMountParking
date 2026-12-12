@@ -51,10 +51,11 @@ namespace VisualMountParking
 
         private void LogWriteLine(string message)
         {
-            if (Logger == null)
+            Debug.WriteLine(message);
+            var logger = Logger;
+            if (logger == null)
                 return;
-            Logger(message);
-            Logger("\r\n");
+            logger($"[{DateTime.Now:HH:mm:ss}] {message}\r\n");
         }
 
         /// <summary>
@@ -65,7 +66,7 @@ namespace VisualMountParking
             await UpdateImageAndPosition();
             var zone = _MarkerMatch.MatchList.Find((z) => z.ZoneId == markerId);
             if (zone == null || zone.Target == null)
-                throw new Exception($"Marker {markerId} not found.");
+                throw new AutoParkException($"Marker {markerId} not found.");
 
             var x = zone.Target.X - zone.Source.X;
             var y = zone.Target.Y - zone.Source.Y;
@@ -75,10 +76,23 @@ namespace VisualMountParking
             //return distance;
         }
 
+        // Una sola acquisizione+analisi alla volta: timer dell'immagine, movimenti manuali e
+        // AutoPark chiamano tutti UpdateImageAndPosition; senza serializzazione una chiamata
+        // poteva fare Dispose() di CurrentImage mentre un'altra la stava ancora analizzando.
+        private readonly SemaphoreSlim _acquireLock = new SemaphoreSlim(1, 1);
+
         public async Task UpdateImageAndPosition()
         {
-            await LoadNewImage();
-            await CheckPosition(CurrentImage);
+            await _acquireLock.WaitAsync();
+            try
+            {
+                await LoadNewImage();
+                await CheckPosition(CurrentImage);
+            }
+            finally
+            {
+                _acquireLock.Release();
+            }
         }
 
         private EventHandler<ImageChangedEventArgs> _ImageChanged;
@@ -122,7 +136,7 @@ namespace VisualMountParking
                 else
                 {
                     var maxdelta = _Config.PositionTolerance;
-                    InRange = ar.GetDistance() <= maxdelta && dec.GetDistance() < maxdelta;
+                    InRange = ar.GetDistance() <= maxdelta && dec.GetDistance() <= maxdelta;
                 }
             });
         }
@@ -134,7 +148,9 @@ namespace VisualMountParking
 
         internal IList<ZoneMatch> GetZoneMatch(bool all = true)
         {
-            var matchList = _MarkerMatch.MatchList;
+            // Copia: la lista dell'engine non va modificata (prima qui si aggiungevano voci
+            // fittizie con Target == null alla lista usata anche da AutoPark).
+            var matchList = new List<ZoneMatch>(_MarkerMatch.MatchList);
             if (all)
                 foreach (var zone in GetReferenceZone())
                 {
@@ -147,144 +163,170 @@ namespace VisualMountParking
             return matchList;
         }
 
+        // Limiti di sicurezza del ciclo di correzione
+        private const int MaxIterationsPerAxis = 15;
+        private const double MinMoveSeconds = 0.2;
+        // Sotto questa distanza (px) il marker è considerato sul riferimento
+        private const double OnTargetPixels = 0.5;
+        // Spostamento minimo (px) per considerare affidabile una misura
+        private const double MinMeasurablePixels = 1;
+
+        // Tempo di movimento ancora disponibile nella procedura in corso
+        private double _remainingMoveSeconds;
+
+        /// <summary>
+        /// Porta i marker sulla posizione di riferimento, un asse alla volta.
+        /// Ritorna true solo se alla fine entrambi i marker sono in tolleranza.
+        /// Lancia AutoParkException se la procedura viene interrotta da un controllo di sicurezza.
+        /// </summary>
         public async Task<bool> SlaveToReference(CancellationToken cancellationToken)
         {
-            // Questi devono stare nei settings
             var apRA = _Config.AutoParkAR;
             var apDec = _Config.AutoParkDec;
 
-            var raRate = _Config.MoveRaRate;
             var raTime = _Config.MoveRaTime * _Config.FastTimeMultiplier;
-            var decRate = _Config.MoveDecRate;
             var decTime = _Config.MoveDecTime * _Config.FastTimeMultiplier;
 
-            Debug.WriteLine($"-- Slave RA Axis --");
-            await SlewOneAxis(TelescopeAxes.axisPrimary, raRate, raTime, apRA.ReverseDirection, apRA.MarkerId, cancellationToken);
-            Debug.WriteLine($"-- Slave DEC Axis --");
-            await SlewOneAxis(TelescopeAxes.axisSecondary, decRate, decTime, apDec.ReverseDirection, apDec.MarkerId, cancellationToken);
+            _remainingMoveSeconds = _Config.MaxAutoParkMoveSeconds > 0
+                ? _Config.MaxAutoParkMoveSeconds
+                : 5 * (raTime + decTime);
+            LogWriteLine($"AutoPark started, total move time budget {_remainingMoveSeconds:0.0}s");
 
-            Debug.WriteLine($"Slave completed");
-            return true;
+            // Con il tracking attivo l'asse RA continuerebbe a muoversi durante le misure
+            _MyTelescope.SetTrackingOff();
 
-        }
-
-        private async Task<double> SlewOneAxis(TelescopeAxes axis, double rate, double time, bool reverseDirection, int markerId, CancellationToken cancellationToken)
-        {
-            //bool fast = true;
-            double fraction = 1;
-            if (markerId > 0)
+            // Il secondo giro recupera i casi in cui il primo si è fermato fuori tolleranza
+            // (es. mossa residua sotto il minimo); se un asse è già sul riferimento esce subito.
+            for (int pass = 1; pass <= 2; pass++)
             {
-                // Calc initial sense of the vector movement
-                var marker = await GetMarkerRelativePositionAsync(markerId);
-                var reverse = (marker.Item1 < 0);
-                if (reverseDirection)
-                    reverse = !reverse;
-                if (reverse)
-                    rate *= -1;
+                LogWriteLine($"-- Pass {pass}: RA axis --");
+                await SlewOneAxis(TelescopeAxes.axisPrimary, _Config.MoveRaRate, raTime, apRA.ReverseDirection, apRA.MarkerId, cancellationToken);
+                LogWriteLine($"-- Pass {pass}: DEC axis --");
+                await SlewOneAxis(TelescopeAxes.axisSecondary, _Config.MoveDecRate, decTime, apDec.ReverseDirection, apDec.MarkerId, cancellationToken);
 
-                // Verify distance
-                var Ax = marker.Item1;
-                var Ay = marker.Item2;
-                var initialDistance = Math.Sqrt(Math.Pow(Ax, 2) + Math.Pow(Ay, 2));
-                if (initialDistance < 1)
-                    return 0;
-
-                // If tpp is know recalc inital time
-                if (savedTravelTime.TryGetValue(axis, out double tpp))
-                {                    
-                    time = tpp * initialDistance;
-                }
-
-                while (time > 0.2)
-                {
-                    // do the movement
-                    fraction = await MinimizeDistance(markerId, axis, rate, time, cancellationToken);
-                    if (!IsValidNonZero(fraction))
-                        break;
-
-                    rate = rate * Math.Sign(fraction);
-                    time = time * Math.Abs(fraction);
-
-                    //if (fast && raTime < 100)
-                    //{
-                    //    raRate /= 2;
-                    //    raTime *= 2;
-                    //    fast = false;
-                    //    Debug.WriteLine("--> slow down!");
-                    //}
-
-                }
+                await UpdateImageAndPosition();
+                if (InRange == true)
+                    break;
             }
 
-            return fraction;
+            var success = InRange == true;
+            LogWriteLine(success ? "AutoPark completed: markers in tolerance" : "AutoPark completed: markers NOT in tolerance");
+            return success;
         }
 
-        private bool IsValidNonZero(double n)
+        private static double Length((double x, double y) v) => Math.Sqrt(v.x * v.x + v.y * v.y);
+
+        private async Task SlewOneAxis(TelescopeAxes axis, double rate, double time, bool reverseDirection, int markerId, CancellationToken cancellationToken)
         {
-            if (n == 0 || double.IsNaN(n) || double.IsInfinity(n))
-                return false;
-            return true;
-        }
+            if (markerId <= 0)
+                return;
 
+            var A = await GetMarkerRelativePositionAsync(markerId);
+            var initialDistance = Length(A);
+            if (initialDistance < MinMeasurablePixels)
+            {
+                LogWriteLine($"{axis}: already on target ({initialDistance:0.0} px)");
+                return;
+            }
+
+            // Verso della prima mossa: euristica sul segno di x (+ ReverseDirection).
+            // Dalla seconda mossa in poi il verso viene dalla misura dello spostamento reale.
+            var reverse = A.Item1 < 0;
+            if (reverseDirection)
+                reverse = !reverse;
+            if (reverse)
+                rate = -rate;
+
+            // Se il tempo per pixel è già stato misurato, la prima mossa copre tutta la distanza
+            bool knownTpp = savedTravelTime.TryGetValue(axis, out double tpp);
+            if (knownTpp)
+                time = tpp * initialDistance;
+
+            var bestDistance = initialDistance;
+            var settleMs = (int)(_Config.SettleSeconds * 1000);
+
+            for (int iteration = 1; ; iteration++)
+            {
+                if (iteration > MaxIterationsPerAxis)
+                    throw new AutoParkException($"{axis}: not converged after {MaxIterationsPerAxis} moves (distance {Length(A):0.0} px)");
+
+                if (time < MinMoveSeconds)
+                {
+                    LogWriteLine($"{axis}: next move ({time:0.00}s) below minimum, axis done at {Length(A):0.0} px");
+                    return;
+                }
+
+                if (time > _remainingMoveSeconds)
+                    throw new AutoParkException($"{axis}: move time budget exhausted (requested {time:0.0}s, left {_remainingMoveSeconds:0.0}s)");
+                _remainingMoveSeconds -= time;
+
+                await _MyTelescope.RotateAxisAsync(axis, rate, time, cancellationToken);
+                // Lascia fermare la montatura (latenza del comando di stop, rampa, vibrazioni)
+                // prima di misurare, altrimenti lo snapshot coglie il movimento ancora in corso.
+                if (settleMs > 0)
+                    await Task.Delay(settleMs, cancellationToken);
+
+                var B = await GetMarkerRelativePositionAsync(markerId);
+                var d = (x: B.Item1 - A.Item1, y: B.Item2 - A.Item2);
+                var moved = Length(d);
+                var curDistance = Length(B);
+
+                LogWriteLine($"{axis} #{iteration}: rate={rate:0.###} time={time:0.00}s moved={moved:0.0}px ({d.x:0},{d.y:0}) distance {Length(A):0.0} -> {curDistance:0.0} px");
+
+                if (curDistance < OnTargetPixels)
+                    return;
+
+                if (moved < MinMeasurablePixels)
+                {
+                    // Se dal tempo per pixel noto ci si aspettava uno spostamento ben visibile,
+                    // l'asse non si è mosso: stallo, montatura bloccata o marker sbagliato.
+                    if (knownTpp && time / tpp >= 5)
+                        throw new AutoParkException($"{axis}: marker did not move after {time:0.00}s (expected ~{time / tpp:0} px): mount stalled?");
+                    LogWriteLine($"{axis}: movement too small to measure, axis done at {curDistance:0.0} px");
+                    return;
+                }
+
+                // La prima mossa può andare nel verso sbagliato (euristica): il controllo di
+                // divergenza parte dalla seconda.
+                if (iteration > 1 && curDistance > bestDistance * 1.5 + 5)
+                    throw new AutoParkException($"{axis}: diverging (distance {curDistance:0.0} px, best {bestDistance:0.0} px)");
+                bestDistance = Math.Min(bestDistance, curDistance);
+
+                if (moved > 8)
+                {
+                    tpp = time / moved;
+                    knownTpp = true;
+                    savedTravelTime[axis] = tpp;
+                }
+
+                // A e B stanno sulla traiettoria del marker (localmente una retta, direzione d).
+                // Il punto della retta più vicino al riferimento (origine) è B + f*d con
+                // f = -(B·d)/|d|²: frazione della mossa appena fatta da ripetere, negativa se
+                // bisogna tornare indietro. Vale per qualsiasi orientamento della traiettoria.
+                var f = -(B.Item1 * d.x + B.Item2 * d.y) / (moved * moved);
+                if (curDistance >= 8)
+                    f *= 0.85; // da lontano non andare oltre il bersaglio
+
+                if (f == 0)
+                {
+                    LogWriteLine($"{axis}: closest point along this axis reached at {curDistance:0.0} px");
+                    return;
+                }
+
+                rate *= Math.Sign(f);
+                time *= Math.Abs(f);
+                A = B;
+            }
+        }
 
         private Dictionary<TelescopeAxes, double> savedTravelTime = new Dictionary<TelescopeAxes, double>();
+    }
 
-        private async Task<double> MinimizeDistance(int markerId, TelescopeAxes axis, double moveRate, double moveTime, CancellationToken cancellationToken)
-        {
-            var A = await GetMarkerRelativePositionAsync(markerId);
-            var Ax = A.Item1;
-            var Ay = A.Item2;
-            var initialDistance = Math.Sqrt(Math.Pow(Ax, 2) + Math.Pow(Ay, 2));
-            if (initialDistance < 0.5)
-                return 0;           
-
-            await _MyTelescope.RotateAxisAsync(axis, moveRate, moveTime, cancellationToken);
-            cancellationToken.ThrowIfCancellationRequested();
-            var B = await GetMarkerRelativePositionAsync(markerId);
-            var Bx = B.Item1;
-            var By = B.Item2;
-
-            /*  ho due punti in un sistema cartesiano centrato sulla destinazione
-                stanno su una retta y = m*x+q
-                il punto di quella retta più vicino all'origine è l'intersezione con la retta perpendicolare di equazione y=-m*x
-                Questo è il punto che voglio raggiungere continuando a muovermi nella direzione attuale (il verso viene calcolato).
-            */
-
-            if (Ax == Bx)
-            {
-                Debug.WriteLine($"Spostamento nullo sull'asse x -> nessun aggiustamento");
-            }
-
-            var m = (Ay - By) / (Ax - Bx);
-            var q = Ay - m * Ax;
-
-            var Cx = -q / (2 * m);
-
-            var nextMove = (Bx - Cx) / (Ax - Bx); // frazione del movimento precedente, se positivo va nello stesso verso, se negativo in verso opposto
-
-            var curDistance = Math.Sqrt(Math.Pow(Bx, 2) + Math.Pow(By, 2));
-
-            if (Math.Sign(initialDistance) == Math.Sign(curDistance))
-            {
-                var deltaDistance = Math.Abs( initialDistance - curDistance);
-                if (deltaDistance > 8)
-                {
-                    var timePerPixel = moveTime / deltaDistance;
-                    savedTravelTime[axis] = timePerPixel;
-                }
-            }
-
-            Debug.WriteLine($"Distanza iniziale={initialDistance}, Distanza rimasta = {curDistance}, tempo={moveTime}, Spostamento ottenuto {Ax - Bx},{Ay - By}, next fraction={nextMove}");
-
-            if (curDistance < 0.5)
-            {
-                Debug.WriteLine("Distanza minore di 0.5 -> fine");
-                return 0;
-            }
-            if (curDistance < 8)
-                return nextMove;
-            return nextMove * 0.85;
-        }
-
+    /// <summary>
+    /// AutoPark interrotto da un controllo di sicurezza o da un marker non trovato.
+    /// </summary>
+    internal class AutoParkException : Exception
+    {
+        public AutoParkException(string message) : base(message) { }
     }
 }
