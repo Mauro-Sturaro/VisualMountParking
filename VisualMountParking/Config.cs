@@ -56,6 +56,9 @@ namespace VisualMountParking
         public double FastTimeMultiplier { get; set; }
         public double FastRateMultiplier { get; set; }
         public double PositionTolerance { get; set; }
+        // Tentativi di riconoscimento dei marker per ogni misura dell'AutoPark (con poca luce
+        // o fuoco imperfetto il riconoscimento può fallire su singoli fotogrammi)
+        public int MarkerRecognitionAttempts { get; set; }
 
         // Attesa dopo ogni movimento di AutoPark prima di acquisire l'immagine (secondi)
         public double SettleSeconds { get; set; }
@@ -162,6 +165,8 @@ namespace VisualMountParking
                 cfg.FastTimeMultiplier = 3;
             if (cfg.SettleSeconds <= 0)
                 cfg.SettleSeconds = 0.5;
+            if (cfg.MarkerRecognitionAttempts < 1)
+                cfg.MarkerRecognitionAttempts = 5;
             if (cfg.MaxAutoParkMoveSeconds < 0)
                 cfg.MaxAutoParkMoveSeconds = 0;
             if (cfg.ParkPositionTolerance <= 0)

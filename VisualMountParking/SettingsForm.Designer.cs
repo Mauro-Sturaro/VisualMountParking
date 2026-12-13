@@ -64,6 +64,8 @@
             this.label13 = new System.Windows.Forms.Label();
             this.label3 = new System.Windows.Forms.Label();
             this.numPositionTolerance = new System.Windows.Forms.NumericUpDown();
+            this.numRecognitionAttempts = new System.Windows.Forms.NumericUpDown();
+            this.lblRecognitionAttempts = new System.Windows.Forms.Label();
             this.label2 = new System.Windows.Forms.Label();
             this.chkReverseDec = new System.Windows.Forms.CheckBox();
             this.numMarkerIdAr = new System.Windows.Forms.NumericUpDown();
@@ -111,6 +113,7 @@
             this.tabPageZone.SuspendLayout();
             this.groupBox2.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.numPositionTolerance)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numRecognitionAttempts)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.numMarkerIdAr)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.numMarkerIdDec)).BeginInit();
             this.tabPageTelescope.SuspendLayout();
@@ -566,6 +569,8 @@
             // 
             // groupBox2
             // 
+            this.groupBox2.Controls.Add(this.lblRecognitionAttempts);
+            this.groupBox2.Controls.Add(this.numRecognitionAttempts);
             this.groupBox2.Controls.Add(this.label13);
             this.groupBox2.Controls.Add(this.label3);
             this.groupBox2.Controls.Add(this.numPositionTolerance);
@@ -578,7 +583,7 @@
             this.groupBox2.Controls.Add(this.label11);
             this.groupBox2.Location = new System.Drawing.Point(8, 17);
             this.groupBox2.Name = "groupBox2";
-            this.groupBox2.Size = new System.Drawing.Size(253, 189);
+            this.groupBox2.Size = new System.Drawing.Size(253, 197);
             this.groupBox2.TabIndex = 40;
             this.groupBox2.TabStop = false;
             // 
@@ -591,6 +596,37 @@
             this.label13.TabIndex = 39;
             this.label13.Text = "Green Light tolerance (pixel)";
             this.label13.TextAlign = System.Drawing.ContentAlignment.TopRight;
+            // 
+            // lblRecognitionAttempts
+            // 
+            this.lblRecognitionAttempts.AutoSize = true;
+            this.lblRecognitionAttempts.Location = new System.Drawing.Point(23, 166);
+            this.lblRecognitionAttempts.Name = "lblRecognitionAttempts";
+            this.lblRecognitionAttempts.Size = new System.Drawing.Size(140, 13);
+            this.lblRecognitionAttempts.TabIndex = 41;
+            this.lblRecognitionAttempts.Text = "Marker recognition attempts";
+            // 
+            // numRecognitionAttempts
+            // 
+            this.numRecognitionAttempts.Location = new System.Drawing.Point(177, 164);
+            this.numRecognitionAttempts.Maximum = new decimal(new int[] {
+            50,
+            0,
+            0,
+            0});
+            this.numRecognitionAttempts.Minimum = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+            this.numRecognitionAttempts.Name = "numRecognitionAttempts";
+            this.numRecognitionAttempts.Size = new System.Drawing.Size(59, 20);
+            this.numRecognitionAttempts.TabIndex = 42;
+            this.numRecognitionAttempts.Value = new decimal(new int[] {
+            5,
+            0,
+            0,
+            0});
             // 
             // label3
             // 
@@ -1092,6 +1128,7 @@
             this.groupBox2.ResumeLayout(false);
             this.groupBox2.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.numPositionTolerance)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numRecognitionAttempts)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.numMarkerIdAr)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.numMarkerIdDec)).EndInit();
             this.tabPageTelescope.ResumeLayout(false);
@@ -1160,6 +1197,8 @@
         private System.Windows.Forms.Label label12;
         private System.Windows.Forms.Label label13;
         private System.Windows.Forms.NumericUpDown numPositionTolerance;
+        private System.Windows.Forms.NumericUpDown numRecognitionAttempts;
+        private System.Windows.Forms.Label lblRecognitionAttempts;
         private System.Windows.Forms.GroupBox groupBox2;
         private System.Windows.Forms.TextBox txtAllowedRates;
         private System.Windows.Forms.Button btShowSpeed;

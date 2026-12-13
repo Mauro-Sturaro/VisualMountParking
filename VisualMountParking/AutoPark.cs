@@ -63,7 +63,7 @@ namespace VisualMountParking
         /// </summary>
         // Con poca luce o fuoco imperfetto il riconoscimento ArUco può fallire su singoli
         // fotogrammi. Le misure si fanno a montatura ferma, quindi riprovare è sicuro.
-        private const int MeasureAttempts = 5;
+        private int MeasureAttempts => Math.Max(1, _Config.MarkerRecognitionAttempts);
         private const int MeasureRetryDelayMs = 300;
 
         private async Task<(double, double)> GetMarkerRelativePositionAsync(int markerId, CancellationToken cancellationToken)

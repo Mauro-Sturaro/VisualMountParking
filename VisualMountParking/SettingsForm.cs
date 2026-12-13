@@ -123,6 +123,7 @@ namespace VisualMountParking
             chkReverseDec.Checked = Config.AutoParkDec.ReverseDirection;
 
             numPositionTolerance.Value = (decimal)Config.PositionTolerance;
+            numRecognitionAttempts.Value = ClampTo(numRecognitionAttempts, Config.MarkerRecognitionAttempts);
 
             // Park check
             chkSiteCheck.Checked = Config.SiteLatitude.HasValue && Config.SiteLongitude.HasValue;
@@ -151,6 +152,7 @@ namespace VisualMountParking
             Config.AutoParkAR.ReverseDirection = chkReverseAR.Checked;
             Config.AutoParkDec.ReverseDirection = chkReverseDec.Checked;
             Config.PositionTolerance = (double)numPositionTolerance.Value;
+            Config.MarkerRecognitionAttempts = (int)numRecognitionAttempts.Value;
 
             // Park check: valori null = controllo disattivato
             Config.SiteLatitude = chkSiteCheck.Checked ? (double?)numSiteLat.Value : null;
