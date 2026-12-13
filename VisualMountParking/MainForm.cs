@@ -689,10 +689,11 @@ namespace VisualMountParking
             UpdateMovementButtons();
             ShowLog();
             _vpDriver.Logger = LogWriter;
-            // Durante l'AutoPark il timer resta fermo: ogni sua acquisizione farebbe attendere
-            // le misure dell'AutoPark sul lock. L'immagine si aggiorna comunque, perché ogni
-            // acquisizione dell'AutoPark solleva ImageChanged.
-            timerImage.Stop();
+            // Il timer dell'immagine resta attivo: l'AutoPark acquisisce solo dopo ogni mossa,
+            // e senza il timer la vista resterebbe ferma per tutta la durata dei movimenti,
+            // impedendo all'operatore di accorgersi di un problema e premere STOP.
+            // Le misure dell'AutoPark scaricano comunque un fotogramma proprio dopo aver
+            // preso il lock: al massimo attendono un'acquisizione del timer già in corso.
             try
             {
                 var success = await _vpDriver.SlaveToReference(_CancellationTokenSource.Token);
@@ -717,8 +718,6 @@ namespace VisualMountParking
                 MoveButtonsActive = false;
                 UpdateMovementButtons();
                 await RefreshImage();
-                if (!IsDisposed && !Disposing)
-                    timerImage.Start();
             }
         }
 
