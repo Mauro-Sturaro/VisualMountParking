@@ -61,12 +61,25 @@ namespace VisualMountParking
         /// <summary>
         /// Get Marker position relative to target
         /// </summary>
-        private async Task<(double, double)> GetMarkerRelativePositionAsync(int markerId)
+        // Con poca luce o fuoco imperfetto il riconoscimento ArUco può fallire su singoli
+        // fotogrammi. Le misure si fanno a montatura ferma, quindi riprovare è sicuro.
+        private const int MeasureAttempts = 5;
+        private const int MeasureRetryDelayMs = 300;
+
+        private async Task<(double, double)> GetMarkerRelativePositionAsync(int markerId, CancellationToken cancellationToken)
         {
-            await UpdateImageAndPosition();
-            var zone = _MarkerMatch.MatchList.Find((z) => z.ZoneId == markerId);
-            if (zone == null || zone.Target == null)
-                throw new AutoParkException($"Marker {markerId} not found.");
+            ZoneMatch zone = null;
+            for (int attempt = 1; ; attempt++)
+            {
+                await UpdateImageAndPosition();
+                zone = _MarkerMatch.MatchList.Find((z) => z.ZoneId == markerId);
+                if (zone != null && zone.Target != null)
+                    break;
+                if (attempt >= MeasureAttempts)
+                    throw new AutoParkException($"Marker {markerId} not found ({MeasureAttempts} attempts).");
+                LogWriteLine($"Marker {markerId} not recognized, retry {attempt}/{MeasureAttempts - 1}");
+                await Task.Delay(MeasureRetryDelayMs, cancellationToken);
+            }
 
             var x = zone.Target.X - zone.Source.X;
             var y = zone.Target.Y - zone.Source.Y;
@@ -210,14 +223,30 @@ namespace VisualMountParking
                 LogWriteLine($"-- Pass {pass}: DEC axis --");
                 await SlewOneAxis(TelescopeAxes.axisSecondary, _Config.MoveDecRate, decTime, apDec.ReverseDirection, apDec.MarkerId, cancellationToken);
 
-                await UpdateImageAndPosition();
+                await CheckInRangeAsync(cancellationToken);
                 if (InRange == true)
                     break;
             }
 
             var success = InRange == true;
-            LogWriteLine(success ? "AutoPark completed: markers in tolerance" : "AutoPark completed: markers NOT in tolerance");
+            LogWriteLine(success ? "AutoPark completed: markers in tolerance"
+                : InRange == false ? "AutoPark completed: markers NOT in tolerance"
+                : "AutoPark completed: markers NOT recognized, position unknown");
             return success;
+        }
+
+        // Verifica finale: ripete l'acquisizione finché i marker vengono riconosciuti, per
+        // non scambiare un fotogramma illeggibile per "fuori tolleranza".
+        private async Task CheckInRangeAsync(CancellationToken cancellationToken)
+        {
+            for (int attempt = 1; ; attempt++)
+            {
+                await UpdateImageAndPosition();
+                if (InRange.HasValue || attempt >= MeasureAttempts)
+                    return;
+                LogWriteLine($"Markers not recognized in final check, retry {attempt}/{MeasureAttempts - 1}");
+                await Task.Delay(MeasureRetryDelayMs, cancellationToken);
+            }
         }
 
         private static double Length((double x, double y) v) => Math.Sqrt(v.x * v.x + v.y * v.y);
@@ -227,7 +256,7 @@ namespace VisualMountParking
             if (markerId <= 0)
                 return;
 
-            var A = await GetMarkerRelativePositionAsync(markerId);
+            var A = await GetMarkerRelativePositionAsync(markerId, cancellationToken);
             var initialDistance = Length(A);
             if (initialDistance < MinMeasurablePixels)
             {
@@ -272,7 +301,7 @@ namespace VisualMountParking
                 if (settleMs > 0)
                     await Task.Delay(settleMs, cancellationToken);
 
-                var B = await GetMarkerRelativePositionAsync(markerId);
+                var B = await GetMarkerRelativePositionAsync(markerId, cancellationToken);
                 var d = (x: B.Item1 - A.Item1, y: B.Item2 - A.Item2);
                 var moved = Length(d);
                 var curDistance = Length(B);
