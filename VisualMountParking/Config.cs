@@ -64,6 +64,21 @@ namespace VisualMountParking
         public double MaxAutoParkMoveSeconds { get; set; }
         #endregion
 
+        #region Park check settings
+        // Sito (gradi decimali, longitudine positiva a Est): riferimento indipendente dalla
+        // montatura per verificare che ora, sito e coordinate che riporta siano coerenti.
+        // null = non configurato, verifica disattivata.
+        public double? SiteLatitude { get; set; }
+        public double? SiteLongitude { get; set; }
+        // Posizione fisica di park (gradi). null = non configurata.
+        public double? ParkAltitude { get; set; }
+        public double? ParkAzimuth { get; set; }
+        // Scarto massimo (gradi) tra Alt/Az riportati e posizione di park
+        public double ParkPositionTolerance { get; set; }
+        // Scarto massimo (gradi) tra RA/Dec riportati e quelli calcolati da Alt/Az, sito e ora del PC
+        public double CoordinatesTolerance { get; set; }
+        #endregion
+
         #region Private Methods
         private static string GetConfigPath()
         {
@@ -149,6 +164,10 @@ namespace VisualMountParking
                 cfg.SettleSeconds = 0.5;
             if (cfg.MaxAutoParkMoveSeconds < 0)
                 cfg.MaxAutoParkMoveSeconds = 0;
+            if (cfg.ParkPositionTolerance <= 0)
+                cfg.ParkPositionTolerance = 1.0;
+            if (cfg.CoordinatesTolerance <= 0)
+                cfg.CoordinatesTolerance = 0.5;
             if (cfg.AutoParkAR is null)
                 cfg.AutoParkAR = new AutoParkSetting();
             if (cfg.AutoParkDec is null)

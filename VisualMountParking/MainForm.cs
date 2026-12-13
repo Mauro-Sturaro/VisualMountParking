@@ -279,6 +279,8 @@ namespace VisualMountParking
             {
 
                 f.Config = config.Clone();
+                f.MainTelescope = _MyTelescope;
+                var previousDriver = config.TelescopeDriver;
                 if (f.ShowDialog(this) == DialogResult.OK)
                 {
                     config = f.Config;
@@ -287,11 +289,20 @@ namespace VisualMountParking
                     else
                         _markersFinder = new MarkerMatchEngine(config.ReferenceImage2);
 
-                    _MyTelescope?.Disconnect();
-                    _MyTelescope = new MyTelescope();
-                    _MyTelescope.Initialize(config.TelescopeDriver);
+                    // La montatura si disconnette solo se è cambiato il driver: prima ogni Apply
+                    // la disconnetteva, anche per modifiche che non la riguardano.
+                    if (!string.Equals(previousDriver, config.TelescopeDriver, StringComparison.OrdinalIgnoreCase))
+                    {
+                        AppLog.Info($"Telescope driver changed from '{previousDriver}' to '{config.TelescopeDriver}': disconnecting");
+                        _MyTelescope?.StopAnyMovement();
+                        _MyTelescope?.Disconnect();
+                        _MyTelescope = new MyTelescope();
+                        _MyTelescope.Initialize(config.TelescopeDriver);
+                    }
 
                     _vpDriver.Initialize(config, _markersFinder, _MyTelescope);
+                    UpdateMovementButtons();
+                    UpdatePositionDisplay();
                 }
             }
         }
@@ -479,6 +490,8 @@ namespace VisualMountParking
             // STOP sempre disponibile con la montatura connessa
             btSTOP.Enabled = connected;
             MoveButtonsEnabled( canMove && !MoveButtonsActive);
+            // Niente cambi di configurazione (camera, driver) mentre la montatura si sta muovendo
+            btSettings.Enabled = !MoveButtonsActive;
         }
 
         private void MoveButtonsEnabled(bool enabled)
@@ -563,6 +576,12 @@ namespace VisualMountParking
             UpdatePositionDisplay();
         }
 
+        // Ora/sito della montatura: letti ogni SiteTimeRefresh invece che a ogni tick
+        private MountSiteTime _siteTime;
+        private DateTime _siteTimeReadAt = DateTime.MinValue;
+        private static readonly TimeSpan SiteTimeRefresh = TimeSpan.FromSeconds(10);
+        private readonly ToolTip _positionToolTip = new ToolTip { AutoPopDelay = 30000 };
+
         private void UpdatePositionDisplay()
         {
             var pos = _MyTelescope?.GetPosition();
@@ -571,6 +590,39 @@ namespace VisualMountParking
             lblAltValue.Text = FormatDegrees(pos?.Altitude, signed: true);
             lblAzValue.Text = FormatDegrees(pos?.Azimuth, signed: false);
             lblPierValue.Text = FormatPierSide(pos?.SideOfPier);
+
+            if (pos == null)
+            {
+                _siteTime = null;
+                _siteTimeReadAt = DateTime.MinValue;
+            }
+            else if (DateTime.UtcNow - _siteTimeReadAt > SiteTimeRefresh)
+            {
+                _siteTime = _MyTelescope.GetSiteTime();
+                _siteTimeReadAt = DateTime.UtcNow;
+            }
+
+            // RA/Dec in rosso se incoerenti con Alt/Az, sito configurato e ora del PC
+            var coords = pos == null || config == null ? new CheckResult() : ParkCheck.CheckCoordinates(pos, _siteTime, config, DateTime.UtcNow);
+            var coordsColor = coords.Ok == false ? Theme.Palette.Danger : Theme.Palette.Text;
+            lblRaValue.ForeColor = lblDecValue.ForeColor = coordsColor;
+            SetToolTip(coords.Details, lblRaValue, lblDecValue, lblRaCaption, lblDecCaption);
+
+            // Alt/Az in verde se coincidono con la posizione di park configurata
+            var park = pos == null || config == null ? new CheckResult() : ParkCheck.CheckParkPosition(pos, config);
+            var parkColor = park.Ok == true ? Theme.Palette.Success : Theme.Palette.Text;
+            lblAltValue.ForeColor = lblAzValue.ForeColor = parkColor;
+            SetToolTip(park.Details, lblAltValue, lblAzValue, lblAltCaption, lblAzCaption);
+        }
+
+        private void SetToolTip(string text, params Control[] controls)
+        {
+            foreach (var c in controls)
+            {
+                // Riassegnare lo stesso testo a ogni tick farebbe sfarfallare il tooltip aperto
+                if (_positionToolTip.GetToolTip(c) != (text ?? ""))
+                    _positionToolTip.SetToolTip(c, text);
+            }
         }
 
         private const string NoValue = "—";

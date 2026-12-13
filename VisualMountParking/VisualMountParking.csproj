@@ -55,6 +55,7 @@
   <ItemGroup>
     <Compile Include="ImageChangedEventArgs.cs" />
     <Compile Include="Markers\ArucoDetector.cs" />
+    <Compile Include="AppLog.cs" />
     <Compile Include="AsyncUtil.cs" />
     <Compile Include="AutoParkSetting.cs" />
     <Compile Include="Camera\CameraFactory.cs" />
@@ -87,6 +88,7 @@
     <Compile Include="Markers\ArucoFind.cs" />
     <Compile Include="Markers\ArucoUtilities.cs" />
     <Compile Include="MyTelescope.cs" />
+    <Compile Include="ParkCheck.cs" />
     <Compile Include="AutoPark.cs" />
     <Compile Include="WebUtils.cs" />
     <Compile Include="Markers\MarkerMatchEngine.cs" />

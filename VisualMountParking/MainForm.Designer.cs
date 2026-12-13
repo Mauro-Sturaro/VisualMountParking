@@ -289,7 +289,7 @@ namespace VisualMountParking
             this.lblCardPosition.Name = "lblCardPosition";
             this.lblCardPosition.Size = new System.Drawing.Size(130, 15);
             this.lblCardPosition.TabIndex = 0;
-            this.lblCardPosition.Text = "Position (from mount)";
+            this.lblCardPosition.Text = "Mount Position";
             // 
             // lblRaCaption
             // 

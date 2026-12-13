@@ -124,6 +124,16 @@ namespace VisualMountParking
 
             numPositionTolerance.Value = (decimal)Config.PositionTolerance;
 
+            // Park check
+            chkSiteCheck.Checked = Config.SiteLatitude.HasValue && Config.SiteLongitude.HasValue;
+            numSiteLat.Value = ClampTo(numSiteLat, Config.SiteLatitude ?? 0);
+            numSiteLon.Value = ClampTo(numSiteLon, Config.SiteLongitude ?? 0);
+            numCoordTol.Value = ClampTo(numCoordTol, Config.CoordinatesTolerance);
+            chkParkCheck.Checked = Config.ParkAltitude.HasValue && Config.ParkAzimuth.HasValue;
+            numParkAlt.Value = ClampTo(numParkAlt, Config.ParkAltitude ?? 0);
+            numParkAz.Value = ClampTo(numParkAz, Config.ParkAzimuth ?? 0);
+            numParkTol.Value = ClampTo(numParkTol, Config.ParkPositionTolerance);
+            UpdateParkCheckControls();
 
         }
         private void CopyFormToConfig()
@@ -142,6 +152,77 @@ namespace VisualMountParking
             Config.AutoParkDec.ReverseDirection = chkReverseDec.Checked;
             Config.PositionTolerance = (double)numPositionTolerance.Value;
 
+            // Park check: valori null = controllo disattivato
+            Config.SiteLatitude = chkSiteCheck.Checked ? (double?)numSiteLat.Value : null;
+            Config.SiteLongitude = chkSiteCheck.Checked ? (double?)numSiteLon.Value : null;
+            Config.CoordinatesTolerance = (double)numCoordTol.Value;
+            Config.ParkAltitude = chkParkCheck.Checked ? (double?)numParkAlt.Value : null;
+            Config.ParkAzimuth = chkParkCheck.Checked ? (double?)numParkAz.Value : null;
+            Config.ParkPositionTolerance = (double)numParkTol.Value;
+        }
+
+        private static decimal ClampTo(NumericUpDown num, double value)
+        {
+            var v = (decimal)value;
+            return Math.Max(num.Minimum, Math.Min(num.Maximum, v));
+        }
+
+        /// <summary>
+        /// Montatura già connessa nella finestra principale, usata da "Read from mount"
+        /// (null o non connessa = pulsante disattivato).
+        /// </summary>
+        internal MyTelescope MainTelescope { get; set; }
+
+        private void ParkCheckEnabled_CheckedChanged(object sender, EventArgs e)
+        {
+            UpdateParkCheckControls();
+        }
+
+        private void UpdateParkCheckControls()
+        {
+            numSiteLat.Enabled = numSiteLon.Enabled = numCoordTol.Enabled = chkSiteCheck.Checked;
+            numParkAlt.Enabled = numParkAz.Enabled = numParkTol.Enabled = chkParkCheck.Checked;
+            var connected = MainTelescope != null && MainTelescope.IsTelescopeConnected;
+            btReadPark.Enabled = chkParkCheck.Checked && connected;
+            btReadSite.Enabled = chkSiteCheck.Checked && connected;
+        }
+
+        private void btReadSite_Click(object sender, EventArgs e)
+        {
+            var site = MainTelescope?.GetSiteTime();
+            if (site == null || !site.SiteLatitude.HasValue || !site.SiteLongitude.HasValue)
+            {
+                MessageBox.Show(this, "Site not available: connect the mount in the main window.", "Read from mount",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            var msg = $"The mount's CURRENT site is Lat {site.SiteLatitude.Value:0.000000}° / Lon {site.SiteLongitude.Value:0.000000}°.\r\nUse it as reference site?\r\n\r\n" +
+                      "The check compares the mount with these values: copy them only if you know the mount's site is correct, " +
+                      "otherwise enter the observatory coordinates by hand.";
+            if (MessageBox.Show(this, msg, "Read from mount", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                return;
+            numSiteLat.Value = ClampTo(numSiteLat, site.SiteLatitude.Value);
+            numSiteLon.Value = ClampTo(numSiteLon, site.SiteLongitude.Value);
+        }
+
+        private void btReadPark_Click(object sender, EventArgs e)
+        {
+            var pos = MainTelescope?.GetPosition();
+            if (pos == null || !pos.Altitude.HasValue || !pos.Azimuth.HasValue)
+            {
+                MessageBox.Show(this, "Position not available: connect the mount in the main window.", "Read from mount",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            var msg = $"The mount's CURRENT position is Alt {pos.Altitude.Value:0.00}° / Az {pos.Azimuth.Value:0.00}°.\r\nUse it as park position?\r\n\r\n" +
+                      "Do it only if the mount is physically at park and its time and site are correct.";
+            if (pos.AtPark == true)
+                msg += "\r\n\r\nWARNING: the mount reports At Park; some mounts do not update their coordinates while parked: unpark it first.";
+            if (MessageBox.Show(this, msg, "Read from mount", MessageBoxButtons.YesNo,
+                    pos.AtPark == true ? MessageBoxIcon.Warning : MessageBoxIcon.Question) != DialogResult.Yes)
+                return;
+            numParkAlt.Value = ClampTo(numParkAlt, pos.Altitude.Value);
+            numParkAz.Value = ClampTo(numParkAz, pos.Azimuth.Value);
         }
 
         private void txtSource_Validated(object sender, EventArgs e)

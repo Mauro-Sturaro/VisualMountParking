@@ -81,6 +81,27 @@ namespace VisualMountParking
                 Altitude = TryRead(() => _Telescope.Altitude),
                 Azimuth = TryRead(() => _Telescope.Azimuth),
                 SideOfPier = TryRead(() => _Telescope.SideOfPier),
+                AtPark = TryRead(() => _Telescope.AtPark),
+            };
+        }
+
+        /// <summary>
+        /// Ora, tempo siderale e sito come riportati dal driver. Cambiano di rado (o in modo
+        /// prevedibile), quindi vanno letti meno spesso della posizione per non caricare la
+        /// linea con la montatura. null se non connessa.
+        /// </summary>
+        internal MountSiteTime GetSiteTime()
+        {
+            if (!IsTelescopeConnected)
+                return null;
+            return new MountSiteTime
+            {
+                PcUtc = DateTime.UtcNow,
+                MountUtc = TryRead(() => _Telescope.UTCDate),
+                SiderealTime = TryRead(() => _Telescope.SiderealTime),
+                SiteLatitude = TryRead(() => _Telescope.SiteLatitude),
+                SiteLongitude = TryRead(() => _Telescope.SiteLongitude),
+                EquatorialSystem = TryRead(() => _Telescope.EquatorialSystem),
             };
         }
 
@@ -310,5 +331,16 @@ namespace VisualMountParking
         public double? Altitude { get; set; }       // gradi
         public double? Azimuth { get; set; }        // gradi
         public PierSide? SideOfPier { get; set; }
+        public bool? AtPark { get; set; }
+    }
+
+    internal class MountSiteTime
+    {
+        public DateTime PcUtc { get; set; }         // ora del PC al momento della lettura
+        public DateTime? MountUtc { get; set; }
+        public double? SiderealTime { get; set; }   // ore
+        public double? SiteLatitude { get; set; }   // gradi
+        public double? SiteLongitude { get; set; }  // gradi, positiva a Est
+        public EquatorialCoordinateType? EquatorialSystem { get; set; }
     }
 }

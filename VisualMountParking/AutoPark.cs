@@ -51,7 +51,7 @@ namespace VisualMountParking
 
         private void LogWriteLine(string message)
         {
-            Debug.WriteLine(message);
+            AppLog.Info("AutoPark: " + message);
             var logger = Logger;
             if (logger == null)
                 return;
