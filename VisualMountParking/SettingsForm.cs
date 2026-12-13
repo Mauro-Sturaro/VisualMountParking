@@ -95,14 +95,15 @@ namespace VisualMountParking
             // Telescope
             txtTelescopeDriver.Text = Config.TelescopeDriver;
 
-            numRaRrate.Value = (decimal)Config.MoveRaRate;
-            numDecRate.Value = (decimal)Config.MoveDecRate;
+            numSlowRate.Value = ClampTo(numSlowRate, Config.SlowRate);
+            numFastRate.Value = ClampTo(numFastRate, Config.FastRate);
+            txtSlowCommand.Text = Config.SlowCommand ?? "";
+            txtFastCommand.Text = Config.FastCommand ?? "";
+            chkCommandRaw.Checked = Config.SpeedCommandRaw;
 
-            numRaTime.Value = (decimal)Config.MoveRaTime;
-            numDecTime.Value = (decimal)Config.MoveDecTime;
-
-            numFastSpeed.Value = (decimal)Config.FastRateMultiplier;
-            numFastTime.Value = (decimal)Config.FastTimeMultiplier;
+            cmbAutoParkSpeed.SelectedIndex = Config.AutoParkSpeed == MoveSpeed.Fast ? 1 : 0;
+            numAutoParkRaTime.Value = ClampTo(numAutoParkRaTime, Config.AutoParkRaSeconds);
+            numAutoParkDecTime.Value = ClampTo(numAutoParkDecTime, Config.AutoParkDecSeconds);
 
             // Image
             // dropdown items 
@@ -139,12 +140,14 @@ namespace VisualMountParking
         }
         private void CopyFormToConfig()
         {
-            Config.MoveRaRate = (double)numRaRrate.Value;
-            Config.MoveDecRate = (double)numDecRate.Value;
-            Config.MoveRaTime = (double)numRaTime.Value;
-            Config.MoveDecTime = (double)numDecTime.Value;
-            Config.FastRateMultiplier = (double)numFastSpeed.Value;
-            Config.FastTimeMultiplier = (double)numFastTime.Value;
+            Config.SlowRate = (double)numSlowRate.Value;
+            Config.FastRate = (double)numFastRate.Value;
+            Config.SlowCommand = txtSlowCommand.Text.Trim();
+            Config.FastCommand = txtFastCommand.Text.Trim();
+            Config.SpeedCommandRaw = chkCommandRaw.Checked;
+            Config.AutoParkSpeed = cmbAutoParkSpeed.SelectedIndex == 1 ? MoveSpeed.Fast : MoveSpeed.Slow;
+            Config.AutoParkRaSeconds = (double)numAutoParkRaTime.Value;
+            Config.AutoParkDecSeconds = (double)numAutoParkDecTime.Value;
 
             // AutoPark			
             Config.AutoParkAR.MarkerId = (int)numMarkerIdAr.Value;
@@ -187,6 +190,32 @@ namespace VisualMountParking
             var connected = MainTelescope != null && MainTelescope.IsTelescopeConnected;
             btReadPark.Enabled = chkParkCheck.Checked && connected;
             btReadSite.Enabled = chkSiteCheck.Checked && connected;
+            btTestSlow.Enabled = connected && txtSlowCommand.Text.Trim().Length > 0;
+            btTestFast.Enabled = connected && txtFastCommand.Text.Trim().Length > 0;
+        }
+
+        private void SpeedCommand_TextChanged(object sender, EventArgs e)
+        {
+            UpdateParkCheckControls();
+        }
+
+        private void btTestSlow_Click(object sender, EventArgs e) => TestSpeedCommand(txtSlowCommand.Text);
+
+        private void btTestFast_Click(object sender, EventArgs e) => TestSpeedCommand(txtFastCommand.Text);
+
+        // Invia il comando della velocità senza muovere la montatura
+        private void TestSpeedCommand(string command)
+        {
+            try
+            {
+                MainTelescope.SendCommandBlind(command.Trim(), chkCommandRaw.Checked);
+                MessageBox.Show(this, $"Command \"{command.Trim()}\" sent to the mount.", "Mount command",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Mount command failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
         }
 
         private void btReadSite_Click(object sender, EventArgs e)
@@ -338,10 +367,24 @@ namespace VisualMountParking
                 txtAllowedRates.Text = "Please select a mount driver";
                 return;
             }
+            // Con la montatura già connessa nella finestra principale usa quella connessione
+            if (MainTelescope != null && MainTelescope.IsTelescopeConnected
+                && string.Equals(MainTelescope.DriverName, txtTelescopeDriver.Text, StringComparison.OrdinalIgnoreCase))
+            {
+                txtAllowedRates.Text = MainTelescope.GetRatesTxt();
+                return;
+            }
             var t = new MyTelescope();
             t.Initialize(txtTelescopeDriver.Text);
             t.Connect();
-            txtAllowedRates.Text = t.GetRatesTxt();
+            try
+            {
+                txtAllowedRates.Text = t.GetRatesTxt();
+            }
+            finally
+            {
+                t.Disconnect();
+            }
         }
 
         private void btCancel_Click(object sender, EventArgs e)

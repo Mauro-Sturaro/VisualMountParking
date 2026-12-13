@@ -20,6 +20,8 @@ namespace VisualMountParking
 
         public MyTelescope() { }
 
+        internal string DriverName => _DriverName;
+
         public bool IsTelescopeConnected
         {
             get
@@ -193,7 +195,31 @@ namespace VisualMountParking
             }
         }
 
-        public async Task RotateAxisAsync(TelescopeAxes axis, double rate, double time, CancellationToken cancellationToken)
+        /// <summary>
+        /// Prepares a move at the given speed: sends the optional mount command of that speed
+        /// (some mounts use only the sign of the MoveAxis rate and take the speed from an
+        /// internal preset) and returns the MoveAxis rate (°/s, always positive).
+        /// </summary>
+        public double SelectSpeed(Config config, MoveSpeed speed)
+        {
+            var command = config.GetSpeedCommand(speed);
+            if (!string.IsNullOrWhiteSpace(command))
+                SendCommandBlind(command.Trim(), config.SpeedCommandRaw);
+            return Math.Abs(config.GetRate(speed));
+        }
+
+        public void SendCommandBlind(string command, bool raw)
+        {
+            if (!IsTelescopeConnected)
+                throw new InvalidOperationException("Mount not connected");
+            AppLog.Info($"Mount command: {command} (raw={raw})");
+            _Telescope.CommandBlind(command, raw);
+        }
+
+        /// <summary>
+        /// Starts moving an axis until <see cref="StopAxisAsync"/> is called.
+        /// </summary>
+        public void StartMoveAxis(TelescopeAxes axis, double rate)
         {
             if (!IsTelescopeConnected)
                 throw new InvalidOperationException("Mount not connected");
@@ -205,28 +231,36 @@ namespace VisualMountParking
                 throw new InvalidOperationException($"The driver does not support MoveAxis on {axis}");
 
             var validRate = AdjustTelescopeRate(axis, rate);
-//            Debug.WriteLine($"Axis {axis}, desiredRate={rate}, validRate={validRate}");
+            _Telescope.MoveAxis(axis, validRate);
+        }
 
+        public async Task StopAxisAsync(TelescopeAxes axis)
+        {
+            _Telescope.MoveAxis(axis, 0);
+            _Telescope.AbortSlew();
+            // Senza token: anche se l'operazione è stata annullata il controllo sotto
+            // deve essere eseguito (prima un annullamento lo saltava).
+            await Task.Delay(100);
+            if (_Telescope.Slewing)
+            {
+                _Telescope.AbortSlew();
+                Debug.WriteLine("ERROR: Move 0 failed");
+            }
+        }
+
+        public async Task RotateAxisAsync(TelescopeAxes axis, double rate, double time, CancellationToken cancellationToken)
+        {
             cancellationToken.ThrowIfCancellationRequested();
+            StartMoveAxis(axis, rate);
 
             var delay = (int)(time * 1000);
             try
             {
-                _Telescope.MoveAxis(axis, validRate);
                 await Task.Delay(delay, cancellationToken);
             }
             finally
             {
-                _Telescope.MoveAxis(axis, 0);
-                _Telescope.AbortSlew();
-                // Senza token: anche se l'operazione è stata annullata il controllo sotto
-                // deve essere eseguito (prima un annullamento lo saltava).
-                await Task.Delay(100);
-                if (_Telescope.Slewing)
-                {
-                    _Telescope.AbortSlew();
-                    Debug.WriteLine("ERROR: Move 0 failed");
-                }
+                await StopAxisAsync(axis);
             }
         }
 

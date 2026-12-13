@@ -47,13 +47,37 @@ namespace VisualMountParking
         #region Telescope setting
         public string TelescopeDriver { get; set; }
 
+        // Velocità dei movimenti MoveAxis (°/s), usate dai pulsanti e dall'AutoPark
+        public double SlowRate { get; set; }
+        public double FastRate { get; set; }
+        // Comando facoltativo inviato con CommandBlind prima di ogni movimento alla velocità
+        // corrispondente, per le montature che con MoveAxis usano solo il verso e prendono la
+        // velocità da un preset interno (vuoto = nessun comando)
+        public string SlowCommand { get; set; }
+        public string FastCommand { get; set; }
+        public bool SpeedCommandRaw { get; set; }
+
+        // Durata dei movimenti delle frecce doppie (secondi)
+        public double ManualMoveSeconds { get; set; }
+
+        // Velocità usata dall'AutoPark e durata della sua prima mossa per asse (secondi)
+        public MoveSpeed AutoParkSpeed { get; set; }
+        public double AutoParkRaSeconds { get; set; }
+        public double AutoParkDecSeconds { get; set; }
+
+        // Impostazioni delle versioni precedenti, lette solo per la migrazione e poi azzerate
+        // (con il valore di default non vengono più scritte nel file)
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public double MoveRaRate { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public double MoveDecRate { get; set; }
-
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public double MoveRaTime { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public double MoveDecTime { get; set; }
-
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public double FastTimeMultiplier { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
         public double FastRateMultiplier { get; set; }
         public double PositionTolerance { get; set; }
         // Tentativi di riconoscimento dei marker per ogni misura dell'AutoPark (con poca luce
@@ -131,6 +155,36 @@ namespace VisualMountParking
                 return null;
         }
 
+        // Dalle impostazioni precedenti (velocità RA/Dec, tempi, moltiplicatori ">>") alle
+        // velocità Slow/Fast. Prima i pulsanti singoli usavano velocità e tempo RA/Dec, quelli
+        // doppi li moltiplicavano; l'AutoPark usava la velocità singola e il tempo doppio.
+        private static void MigrateSpeedSettings(Config cfg)
+        {
+            var oldRate = cfg.MoveRaRate != 0 ? Math.Abs(cfg.MoveRaRate) : 1;
+            var rateMultiplier = cfg.FastRateMultiplier >= 1 ? cfg.FastRateMultiplier : 2;
+            var timeMultiplier = cfg.FastTimeMultiplier >= 1 ? cfg.FastTimeMultiplier : 3;
+            var oldRaTime = (cfg.MoveRaTime > 0 ? cfg.MoveRaTime : 1) * timeMultiplier;
+            var oldDecTime = (cfg.MoveDecTime > 0 ? cfg.MoveDecTime : 1) * timeMultiplier;
+
+            if (cfg.SlowRate <= 0)
+                cfg.SlowRate = oldRate;
+            if (cfg.FastRate <= 0)
+                cfg.FastRate = cfg.SlowRate * rateMultiplier;
+            if (cfg.ManualMoveSeconds <= 0)
+                cfg.ManualMoveSeconds = oldRaTime;
+            if (cfg.AutoParkRaSeconds <= 0)
+                cfg.AutoParkRaSeconds = oldRaTime;
+            if (cfg.AutoParkDecSeconds <= 0)
+                cfg.AutoParkDecSeconds = oldDecTime;
+
+            cfg.MoveRaRate = cfg.MoveDecRate = cfg.MoveRaTime = cfg.MoveDecTime = 0;
+            cfg.FastRateMultiplier = cfg.FastTimeMultiplier = 0;
+        }
+
+        /// <summary>Rate (°/s) and optional mount command of the given speed.</summary>
+        public double GetRate(MoveSpeed speed) => speed == MoveSpeed.Fast ? FastRate : SlowRate;
+        public string GetSpeedCommand(MoveSpeed speed) => speed == MoveSpeed.Fast ? FastCommand : SlowCommand;
+
         public static Config Load()
         {
             var filename = GetConfigFilename();
@@ -151,18 +205,7 @@ namespace VisualMountParking
             //
             // adjust some value
             //
-            if (cfg.MoveRaRate == 0)
-                cfg.MoveRaRate = 1;
-            if (cfg.MoveDecRate == 0)
-                cfg.MoveDecRate = 1;
-            if (cfg.MoveRaTime <= 0)
-                cfg.MoveRaTime = 1;
-            if (cfg.MoveDecTime <= 0)
-                cfg.MoveDecTime = 1;
-            if (cfg.FastRateMultiplier < 1)
-                cfg.FastRateMultiplier = 2;
-            if (cfg.FastTimeMultiplier < 1)
-                cfg.FastTimeMultiplier = 3;
+            MigrateSpeedSettings(cfg);
             if (cfg.SettleSeconds <= 0)
                 cfg.SettleSeconds = 0.5;
             if (cfg.MarkerRecognitionAttempts < 1)

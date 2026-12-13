@@ -40,6 +40,9 @@ namespace VisualMountParking
             this.cmbImageToShow = new System.Windows.Forms.ComboBox();
             this.label3 = new System.Windows.Forms.Label();
             this.pnlSidebar = new System.Windows.Forms.FlowLayoutPanel();
+            this.lblMoveTime = new System.Windows.Forms.Label();
+            this.numMoveSeconds = new System.Windows.Forms.NumericUpDown();
+            this.chkFast = new System.Windows.Forms.CheckBox();
             this.pnlCardConnection = new System.Windows.Forms.Panel();
             this.lblConnectionStatus = new System.Windows.Forms.Label();
             this.btConnect = new VisualMountParking.ThemedButton();
@@ -81,6 +84,7 @@ namespace VisualMountParking
             this.timerImage = new System.Windows.Forms.Timer(this.components);
             this.timerMountStat = new System.Windows.Forms.Timer(this.components);
             ((System.ComponentModel.ISupportInitialize)(this.picCurrent)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numMoveSeconds)).BeginInit();
             this.pnlImageBorder.SuspendLayout();
             this.pnlToolbar.SuspendLayout();
             this.pnlSidebar.SuspendLayout();
@@ -383,6 +387,9 @@ namespace VisualMountParking
             // 
             // pnlCardMount
             // 
+            this.pnlCardMount.Controls.Add(this.chkFast);
+            this.pnlCardMount.Controls.Add(this.numMoveSeconds);
+            this.pnlCardMount.Controls.Add(this.lblMoveTime);
             this.pnlCardMount.Controls.Add(this.btDecHigh2);
             this.pnlCardMount.Controls.Add(this.btDecHigh);
             this.pnlCardMount.Controls.Add(this.btDecLow);
@@ -397,9 +404,58 @@ namespace VisualMountParking
             this.pnlCardMount.Location = new System.Drawing.Point(10, 192);
             this.pnlCardMount.Margin = new System.Windows.Forms.Padding(0, 0, 0, 10);
             this.pnlCardMount.Name = "pnlCardMount";
-            this.pnlCardMount.Size = new System.Drawing.Size(210, 112);
+            this.pnlCardMount.Size = new System.Drawing.Size(210, 144);
             this.pnlCardMount.TabIndex = 2;
             this.pnlCardMount.Tag = "card";
+            // 
+            // lblMoveTime
+            // 
+            this.lblMoveTime.AutoSize = true;
+            this.lblMoveTime.Location = new System.Drawing.Point(10, 104);
+            this.lblMoveTime.Name = "lblMoveTime";
+            this.lblMoveTime.Size = new System.Drawing.Size(30, 13);
+            this.lblMoveTime.TabIndex = 34;
+            this.lblMoveTime.Text = ">> (s):";
+            // 
+            // numMoveSeconds
+            // 
+            this.numMoveSeconds.DecimalPlaces = 1;
+            this.numMoveSeconds.Increment = new decimal(new int[] {
+            5,
+            0,
+            0,
+            65536});
+            this.numMoveSeconds.Location = new System.Drawing.Point(50, 101);
+            this.numMoveSeconds.Maximum = new decimal(new int[] {
+            60,
+            0,
+            0,
+            0});
+            this.numMoveSeconds.Minimum = new decimal(new int[] {
+            1,
+            0,
+            0,
+            65536});
+            this.numMoveSeconds.Name = "numMoveSeconds";
+            this.numMoveSeconds.Size = new System.Drawing.Size(70, 20);
+            this.numMoveSeconds.TabIndex = 15;
+            this.numMoveSeconds.Value = new decimal(new int[] {
+            3,
+            0,
+            0,
+            0});
+            this.numMoveSeconds.ValueChanged += new System.EventHandler(this.numMoveSeconds_ValueChanged);
+            // 
+            // chkFast
+            // 
+            this.chkFast.Appearance = System.Windows.Forms.Appearance.Button;
+            this.chkFast.Location = new System.Drawing.Point(122, 98);
+            this.chkFast.Name = "chkFast";
+            this.chkFast.Size = new System.Drawing.Size(70, 26);
+            this.chkFast.TabIndex = 16;
+            this.chkFast.Text = "Fast";
+            this.chkFast.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
+            this.chkFast.UseVisualStyleBackColor = true;
             // 
             // btDecHigh2
             // 
@@ -419,7 +475,10 @@ namespace VisualMountParking
             this.btDecHigh.TabIndex = 13;
             this.btDecHigh.Text = ">";
             this.btDecHigh.UseVisualStyleBackColor = true;
-            this.btDecHigh.Click += new System.EventHandler(this.btDecHigh_Click);
+            this.btDecHigh.MouseCaptureChanged += new System.EventHandler(this.ArrowHold_Release);
+            this.btDecHigh.MouseDown += new System.Windows.Forms.MouseEventHandler(this.ArrowHold_MouseDown);
+            this.btDecHigh.MouseLeave += new System.EventHandler(this.ArrowHold_Release);
+            this.btDecHigh.MouseUp += new System.Windows.Forms.MouseEventHandler(this.ArrowHold_MouseUp);
             // 
             // btDecLow
             // 
@@ -429,7 +488,10 @@ namespace VisualMountParking
             this.btDecLow.TabIndex = 12;
             this.btDecLow.Text = "<";
             this.btDecLow.UseVisualStyleBackColor = true;
-            this.btDecLow.Click += new System.EventHandler(this.btDecLow_Click);
+            this.btDecLow.MouseCaptureChanged += new System.EventHandler(this.ArrowHold_Release);
+            this.btDecLow.MouseDown += new System.Windows.Forms.MouseEventHandler(this.ArrowHold_MouseDown);
+            this.btDecLow.MouseLeave += new System.EventHandler(this.ArrowHold_Release);
+            this.btDecLow.MouseUp += new System.Windows.Forms.MouseEventHandler(this.ArrowHold_MouseUp);
             // 
             // btDecLow2
             // 
@@ -468,7 +530,10 @@ namespace VisualMountParking
             this.btRaHigh.TabIndex = 9;
             this.btRaHigh.Text = ">";
             this.btRaHigh.UseVisualStyleBackColor = true;
-            this.btRaHigh.Click += new System.EventHandler(this.btRaHigh_Click);
+            this.btRaHigh.MouseCaptureChanged += new System.EventHandler(this.ArrowHold_Release);
+            this.btRaHigh.MouseDown += new System.Windows.Forms.MouseEventHandler(this.ArrowHold_MouseDown);
+            this.btRaHigh.MouseLeave += new System.EventHandler(this.ArrowHold_Release);
+            this.btRaHigh.MouseUp += new System.Windows.Forms.MouseEventHandler(this.ArrowHold_MouseUp);
             // 
             // btRaLow
             // 
@@ -478,7 +543,10 @@ namespace VisualMountParking
             this.btRaLow.TabIndex = 8;
             this.btRaLow.Text = "<";
             this.btRaLow.UseVisualStyleBackColor = true;
-            this.btRaLow.Click += new System.EventHandler(this.btRaLow_Click);
+            this.btRaLow.MouseCaptureChanged += new System.EventHandler(this.ArrowHold_Release);
+            this.btRaLow.MouseDown += new System.Windows.Forms.MouseEventHandler(this.ArrowHold_MouseDown);
+            this.btRaLow.MouseLeave += new System.EventHandler(this.ArrowHold_Release);
+            this.btRaLow.MouseUp += new System.Windows.Forms.MouseEventHandler(this.ArrowHold_MouseUp);
             // 
             // btRaLow2
             // 
@@ -632,16 +700,18 @@ namespace VisualMountParking
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(876, 658);
+            this.ClientSize = new System.Drawing.Size(876, 690);
             this.Controls.Add(this.pnlImageBorder);
             this.Controls.Add(this.pnlSidebar);
             this.Controls.Add(this.pnlToolbar);
-            this.MinimumSize = new System.Drawing.Size(760, 606);
+            this.MinimumSize = new System.Drawing.Size(760, 638);
             this.Name = "MainForm";
             this.Text = "Telescope Visual Parking";
+            this.Deactivate += new System.EventHandler(this.MainForm_Deactivate);
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.MainForm_FormClosing);
             this.Load += new System.EventHandler(this.MainForm_Load);
             ((System.ComponentModel.ISupportInitialize)(this.picCurrent)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numMoveSeconds)).EndInit();
             this.pnlImageBorder.ResumeLayout(false);
             this.pnlToolbar.ResumeLayout(false);
             this.pnlToolbar.PerformLayout();
@@ -671,6 +741,9 @@ namespace VisualMountParking
         private System.Windows.Forms.ComboBox cmbImageToShow;
         private System.Windows.Forms.Label label3;
         private System.Windows.Forms.FlowLayoutPanel pnlSidebar;
+        private System.Windows.Forms.Label lblMoveTime;
+        private System.Windows.Forms.NumericUpDown numMoveSeconds;
+        private System.Windows.Forms.CheckBox chkFast;
         private System.Windows.Forms.Panel pnlCardConnection;
         private System.Windows.Forms.Label lblConnectionStatus;
         private ThemedButton btConnect;

@@ -203,13 +203,23 @@ namespace VisualMountParking
             var apRA = _Config.AutoParkAR;
             var apDec = _Config.AutoParkDec;
 
-            var raTime = _Config.MoveRaTime * _Config.FastTimeMultiplier;
-            var decTime = _Config.MoveDecTime * _Config.FastTimeMultiplier;
+            var raTime = _Config.AutoParkRaSeconds;
+            var decTime = _Config.AutoParkDecSeconds;
+            var speed = _Config.AutoParkSpeed;
+            var rate = _Config.GetRate(speed);
+
+            // Il tempo per pixel misurato vale solo per la velocità con cui è stato misurato
+            var speedKey = $"{speed}|{rate}|{_Config.GetSpeedCommand(speed)}|{_Config.SpeedCommandRaw}";
+            if (speedKey != _savedTravelTimeSpeedKey)
+            {
+                savedTravelTime.Clear();
+                _savedTravelTimeSpeedKey = speedKey;
+            }
 
             _remainingMoveSeconds = _Config.MaxAutoParkMoveSeconds > 0
                 ? _Config.MaxAutoParkMoveSeconds
                 : 5 * (raTime + decTime);
-            LogWriteLine($"AutoPark started, total move time budget {_remainingMoveSeconds:0.0}s");
+            LogWriteLine($"AutoPark started, speed {speed} ({rate:0.####}°/s), total move time budget {_remainingMoveSeconds:0.0}s");
 
             // Con il tracking attivo l'asse RA continuerebbe a muoversi durante le misure
             _MyTelescope.SetTrackingOff();
@@ -219,9 +229,9 @@ namespace VisualMountParking
             for (int pass = 1; pass <= 2; pass++)
             {
                 LogWriteLine($"-- Pass {pass}: RA axis --");
-                await SlewOneAxis(TelescopeAxes.axisPrimary, _Config.MoveRaRate, raTime, apRA.ReverseDirection, apRA.MarkerId, cancellationToken);
+                await SlewOneAxis(TelescopeAxes.axisPrimary, rate, raTime, apRA.ReverseDirection, apRA.MarkerId, cancellationToken);
                 LogWriteLine($"-- Pass {pass}: DEC axis --");
-                await SlewOneAxis(TelescopeAxes.axisSecondary, _Config.MoveDecRate, decTime, apDec.ReverseDirection, apDec.MarkerId, cancellationToken);
+                await SlewOneAxis(TelescopeAxes.axisSecondary, rate, decTime, apDec.ReverseDirection, apDec.MarkerId, cancellationToken);
 
                 await CheckInRangeAsync(cancellationToken);
                 if (InRange == true)
@@ -295,6 +305,9 @@ namespace VisualMountParking
                     throw new AutoParkException($"{axis}: move time budget exhausted (requested {time:0.0}s, left {_remainingMoveSeconds:0.0}s)");
                 _remainingMoveSeconds -= time;
 
+                // Il comando della velocità (se configurato) va inviato prima di ogni mossa:
+                // un altro client potrebbe aver cambiato il preset della montatura.
+                rate = Math.Sign(rate) * _MyTelescope.SelectSpeed(_Config, _Config.AutoParkSpeed);
                 await _MyTelescope.RotateAxisAsync(axis, rate, time, cancellationToken);
                 // Lascia fermare la montatura (latenza del comando di stop, rampa, vibrazioni)
                 // prima di misurare, altrimenti lo snapshot coglie il movimento ancora in corso.
@@ -355,6 +368,7 @@ namespace VisualMountParking
         }
 
         private Dictionary<TelescopeAxes, double> savedTravelTime = new Dictionary<TelescopeAxes, double>();
+        private string _savedTravelTimeSpeedKey;
     }
 
     /// <summary>
