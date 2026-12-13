@@ -96,7 +96,7 @@ namespace VisualMountParking
             this.picCurrent.Dock = System.Windows.Forms.DockStyle.Fill;
             this.picCurrent.Location = new System.Drawing.Point(10, 10);
             this.picCurrent.Name = "picCurrent";
-            this.picCurrent.Size = new System.Drawing.Size(616, 612);
+            this.picCurrent.Size = new System.Drawing.Size(616, 594);
             this.picCurrent.SizeMode = System.Windows.Forms.PictureBoxSizeMode.Zoom;
             this.picCurrent.TabIndex = 7;
             this.picCurrent.TabStop = false;
@@ -111,7 +111,7 @@ namespace VisualMountParking
             this.pnlImageBorder.Location = new System.Drawing.Point(0, 44);
             this.pnlImageBorder.Name = "pnlImageBorder";
             this.pnlImageBorder.Padding = new System.Windows.Forms.Padding(10);
-            this.pnlImageBorder.Size = new System.Drawing.Size(636, 632);
+            this.pnlImageBorder.Size = new System.Drawing.Size(636, 614);
             this.pnlImageBorder.TabIndex = 55;
             // 
             // pnlToolbar
@@ -214,7 +214,7 @@ namespace VisualMountParking
             this.pnlSidebar.Location = new System.Drawing.Point(636, 44);
             this.pnlSidebar.Name = "pnlSidebar";
             this.pnlSidebar.Padding = new System.Windows.Forms.Padding(10);
-            this.pnlSidebar.Size = new System.Drawing.Size(240, 632);
+            this.pnlSidebar.Size = new System.Drawing.Size(240, 614);
             this.pnlSidebar.TabIndex = 56;
             this.pnlSidebar.Tag = "sidebar";
             this.pnlSidebar.WrapContents = false;
@@ -227,14 +227,14 @@ namespace VisualMountParking
             this.pnlCardConnection.Location = new System.Drawing.Point(10, 10);
             this.pnlCardConnection.Margin = new System.Windows.Forms.Padding(0, 0, 0, 10);
             this.pnlCardConnection.Name = "pnlCardConnection";
-            this.pnlCardConnection.Size = new System.Drawing.Size(210, 86);
+            this.pnlCardConnection.Size = new System.Drawing.Size(210, 68);
             this.pnlCardConnection.TabIndex = 0;
             this.pnlCardConnection.Tag = "card";
             // 
             // lblConnectionStatus
             // 
             this.lblConnectionStatus.AutoSize = true;
-            this.lblConnectionStatus.Location = new System.Drawing.Point(10, 62);
+            this.lblConnectionStatus.Location = new System.Drawing.Point(56, 10);
             this.lblConnectionStatus.Name = "lblConnectionStatus";
             this.lblConnectionStatus.Size = new System.Drawing.Size(73, 13);
             this.lblConnectionStatus.TabIndex = 2;
@@ -259,7 +259,7 @@ namespace VisualMountParking
             this.lblCardConnection.Name = "lblCardConnection";
             this.lblCardConnection.Size = new System.Drawing.Size(70, 15);
             this.lblCardConnection.TabIndex = 0;
-            this.lblCardConnection.Text = "Connection";
+            this.lblCardConnection.Text = "Mount";
             // 
             // pnlCardPosition
             // 
@@ -274,7 +274,7 @@ namespace VisualMountParking
             this.pnlCardPosition.Controls.Add(this.lblRaValue);
             this.pnlCardPosition.Controls.Add(this.lblRaCaption);
             this.pnlCardPosition.Controls.Add(this.lblCardPosition);
-            this.pnlCardPosition.Location = new System.Drawing.Point(10, 106);
+            this.pnlCardPosition.Location = new System.Drawing.Point(10, 88);
             this.pnlCardPosition.Margin = new System.Windows.Forms.Padding(0, 0, 0, 10);
             this.pnlCardPosition.Name = "pnlCardPosition";
             this.pnlCardPosition.Size = new System.Drawing.Size(210, 94);
@@ -394,7 +394,7 @@ namespace VisualMountParking
             this.pnlCardMount.Controls.Add(this.btRaLow2);
             this.pnlCardMount.Controls.Add(this.label1);
             this.pnlCardMount.Controls.Add(this.lblCardMount);
-            this.pnlCardMount.Location = new System.Drawing.Point(10, 210);
+            this.pnlCardMount.Location = new System.Drawing.Point(10, 192);
             this.pnlCardMount.Margin = new System.Windows.Forms.Padding(0, 0, 0, 10);
             this.pnlCardMount.Name = "pnlCardMount";
             this.pnlCardMount.Size = new System.Drawing.Size(210, 112);
@@ -515,7 +515,7 @@ namespace VisualMountParking
             this.pnlCardActions.Controls.Add(this.btAutoPark);
             this.pnlCardActions.Controls.Add(this.btPark);
             this.pnlCardActions.Controls.Add(this.lblCardActions);
-            this.pnlCardActions.Location = new System.Drawing.Point(10, 332);
+            this.pnlCardActions.Location = new System.Drawing.Point(10, 314);
             this.pnlCardActions.Margin = new System.Windows.Forms.Padding(0, 0, 0, 10);
             this.pnlCardActions.Name = "pnlCardActions";
             this.pnlCardActions.Size = new System.Drawing.Size(210, 150);
@@ -567,7 +567,7 @@ namespace VisualMountParking
             this.pnlCardAccessories.Controls.Add(this.btLightOFF);
             this.pnlCardAccessories.Controls.Add(this.btLightON);
             this.pnlCardAccessories.Controls.Add(this.lblCardAccessories);
-            this.pnlCardAccessories.Location = new System.Drawing.Point(10, 492);
+            this.pnlCardAccessories.Location = new System.Drawing.Point(10, 474);
             this.pnlCardAccessories.Margin = new System.Windows.Forms.Padding(0, 0, 0, 10);
             this.pnlCardAccessories.Name = "pnlCardAccessories";
             this.pnlCardAccessories.Size = new System.Drawing.Size(210, 86);
@@ -607,7 +607,7 @@ namespace VisualMountParking
             // btSettings
             // 
             this.btSettings.Image = ((System.Drawing.Image)(resources.GetObject("btSettings.Image")));
-            this.btSettings.Location = new System.Drawing.Point(10, 588);
+            this.btSettings.Location = new System.Drawing.Point(10, 570);
             this.btSettings.Margin = new System.Windows.Forms.Padding(0);
             this.btSettings.Name = "btSettings";
             this.btSettings.Size = new System.Drawing.Size(210, 30);
@@ -632,11 +632,11 @@ namespace VisualMountParking
             // 
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(876, 676);
+            this.ClientSize = new System.Drawing.Size(876, 658);
             this.Controls.Add(this.pnlImageBorder);
             this.Controls.Add(this.pnlSidebar);
             this.Controls.Add(this.pnlToolbar);
-            this.MinimumSize = new System.Drawing.Size(760, 624);
+            this.MinimumSize = new System.Drawing.Size(760, 606);
             this.Name = "MainForm";
             this.Text = "Telescope Visual Parking";
             this.FormClosing += new System.Windows.Forms.FormClosingEventHandler(this.MainForm_FormClosing);

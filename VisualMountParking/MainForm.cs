@@ -26,6 +26,10 @@ namespace VisualMountParking
         public MainForm()
         {
             InitializeComponent();
+            // Stato della connessione a fianco della caption "Mount", centrato in verticale
+            // (indipendente da font e DPI)
+            lblConnectionStatus.Left = lblCardConnection.Right + 6;
+            lblConnectionStatus.Top = lblCardConnection.Top + (lblCardConnection.Height - lblConnectionStatus.Height) / 2;
             this.Icon = Resources._2bs_logo;
             ApplyTheme(Theme.GetSystemTheme());
         }
