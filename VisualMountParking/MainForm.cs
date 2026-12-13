@@ -105,6 +105,7 @@ namespace VisualMountParking
             UpdateMovementButtons();
 
             _vpDriver.ImageChanged += _vpDriver_ImageChanged;
+            _vpDriver.PositionChecked += _vpDriver_PositionChecked;
 
             await _vpDriver.UpdateImageAndPosition();
             timerImage.Enabled = true;
@@ -127,8 +128,26 @@ namespace VisualMountParking
         {
             await _vpDriver.UpdateImageAndPosition();
             picCurrent.Invalidate();
-            if(_vpDriver.InRange.HasValue)
-             pnlImageBorder.BackColor = _vpDriver.InRange.Value ? Color.DarkSeaGreen:Color.DarkSalmon;
+        }
+
+        // Il bordo segue ogni analisi dell'immagine, anche quelle fatte dall'AutoPark mentre
+        // il timer è fermo.
+        private void _vpDriver_PositionChecked(object sender, EventArgs e)
+        {
+            if (IsDisposed || Disposing)
+                return;
+            if (InvokeRequired)
+            {
+                BeginInvoke((Action)UpdateImageBorder);
+                return;
+            }
+            UpdateImageBorder();
+        }
+
+        private void UpdateImageBorder()
+        {
+            if (_vpDriver.InRange.HasValue)
+                pnlImageBorder.BackColor = _vpDriver.InRange.Value ? Color.DarkSeaGreen : Color.DarkSalmon;
             else
                 pnlImageBorder.BackColor = Theme.Palette.Surface;
         }
@@ -670,6 +689,10 @@ namespace VisualMountParking
             UpdateMovementButtons();
             ShowLog();
             _vpDriver.Logger = LogWriter;
+            // Durante l'AutoPark il timer resta fermo: ogni sua acquisizione farebbe attendere
+            // le misure dell'AutoPark sul lock. L'immagine si aggiorna comunque, perché ogni
+            // acquisizione dell'AutoPark solleva ImageChanged.
+            timerImage.Stop();
             try
             {
                 var success = await _vpDriver.SlaveToReference(_CancellationTokenSource.Token);
@@ -694,6 +717,8 @@ namespace VisualMountParking
                 MoveButtonsActive = false;
                 UpdateMovementButtons();
                 await RefreshImage();
+                if (!IsDisposed && !Disposing)
+                    timerImage.Start();
             }
         }
 

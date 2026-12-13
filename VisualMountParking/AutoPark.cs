@@ -122,6 +122,11 @@ namespace VisualMountParking
         /// </summary>
         public bool? InRange { get; set; }
 
+        /// <summary>
+        /// Raised after every position check, when <see cref="InRange"/> has been updated.
+        /// </summary>
+        public event EventHandler PositionChecked;
+
         public async Task CheckPosition(Bitmap image)
         {
             await Task.Run(() =>
@@ -139,6 +144,7 @@ namespace VisualMountParking
                     InRange = ar.GetDistance() <= maxdelta && dec.GetDistance() <= maxdelta;
                 }
             });
+            PositionChecked?.Invoke(this, EventArgs.Empty);
         }
 
         internal IList<MarkerPoint> GetReferenceZone()

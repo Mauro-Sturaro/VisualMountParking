@@ -619,7 +619,7 @@ namespace VisualMountParking
             // 
             // timerImage
             // 
-            this.timerImage.Interval = 1000;
+            this.timerImage.Interval = 250;
             this.timerImage.Tick += new System.EventHandler(this.timerImage_Tick);
             // 
             // timerMountStat
