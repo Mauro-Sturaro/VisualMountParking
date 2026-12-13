@@ -34,18 +34,25 @@
             this.label4 = new System.Windows.Forms.Label();
             this.txtTelescopeDriver = new System.Windows.Forms.TextBox();
             this.btTelescopeChoose = new System.Windows.Forms.Button();
-            this.label5 = new System.Windows.Forms.Label();
-            this.label6 = new System.Windows.Forms.Label();
             this.groupBox1 = new System.Windows.Forms.GroupBox();
-            this.numFastSpeed = new System.Windows.Forms.NumericUpDown();
-            this.label9 = new System.Windows.Forms.Label();
-            this.numFastTime = new System.Windows.Forms.NumericUpDown();
-            this.label8 = new System.Windows.Forms.Label();
-            this.numDecTime = new System.Windows.Forms.NumericUpDown();
-            this.numRaTime = new System.Windows.Forms.NumericUpDown();
-            this.label7 = new System.Windows.Forms.Label();
-            this.numDecRate = new System.Windows.Forms.NumericUpDown();
-            this.numRaRrate = new System.Windows.Forms.NumericUpDown();
+            this.lblRateHeader = new System.Windows.Forms.Label();
+            this.lblCommandHeader = new System.Windows.Forms.Label();
+            this.lblSlow = new System.Windows.Forms.Label();
+            this.numSlowRate = new System.Windows.Forms.NumericUpDown();
+            this.txtSlowCommand = new System.Windows.Forms.TextBox();
+            this.btTestSlow = new System.Windows.Forms.Button();
+            this.lblFast = new System.Windows.Forms.Label();
+            this.numFastRate = new System.Windows.Forms.NumericUpDown();
+            this.txtFastCommand = new System.Windows.Forms.TextBox();
+            this.btTestFast = new System.Windows.Forms.Button();
+            this.chkCommandRaw = new System.Windows.Forms.CheckBox();
+            this.grpAutoPark = new System.Windows.Forms.GroupBox();
+            this.lblAutoParkSpeed = new System.Windows.Forms.Label();
+            this.cmbAutoParkSpeed = new System.Windows.Forms.ComboBox();
+            this.lblAutoParkRaTime = new System.Windows.Forms.Label();
+            this.numAutoParkRaTime = new System.Windows.Forms.NumericUpDown();
+            this.lblAutoParkDecTime = new System.Windows.Forms.Label();
+            this.numAutoParkDecTime = new System.Windows.Forms.NumericUpDown();
             this.tabDome = new VisualMountParking.ThemedTabControl();
             this.tabPageImage = new System.Windows.Forms.TabPage();
             this.lbl_ImgSize = new System.Windows.Forms.Label();
@@ -64,6 +71,8 @@
             this.label13 = new System.Windows.Forms.Label();
             this.label3 = new System.Windows.Forms.Label();
             this.numPositionTolerance = new System.Windows.Forms.NumericUpDown();
+            this.numRecognitionAttempts = new System.Windows.Forms.NumericUpDown();
+            this.lblRecognitionAttempts = new System.Windows.Forms.Label();
             this.label2 = new System.Windows.Forms.Label();
             this.chkReverseDec = new System.Windows.Forms.CheckBox();
             this.numMarkerIdAr = new System.Windows.Forms.NumericUpDown();
@@ -74,26 +83,55 @@
             this.tabPageTelescope = new System.Windows.Forms.TabPage();
             this.txtAllowedRates = new System.Windows.Forms.TextBox();
             this.btShowSpeed = new System.Windows.Forms.Button();
+            this.tabPageParkCheck = new System.Windows.Forms.TabPage();
+            this.grpSite = new System.Windows.Forms.GroupBox();
+            this.grpPark = new System.Windows.Forms.GroupBox();
+            this.chkSiteCheck = new System.Windows.Forms.CheckBox();
+            this.chkParkCheck = new System.Windows.Forms.CheckBox();
+            this.lblSiteLat = new System.Windows.Forms.Label();
+            this.lblSiteLon = new System.Windows.Forms.Label();
+            this.lblCoordTol = new System.Windows.Forms.Label();
+            this.lblParkAlt = new System.Windows.Forms.Label();
+            this.lblParkAz = new System.Windows.Forms.Label();
+            this.lblParkTol = new System.Windows.Forms.Label();
+            this.numSiteLat = new System.Windows.Forms.NumericUpDown();
+            this.numSiteLon = new System.Windows.Forms.NumericUpDown();
+            this.numCoordTol = new System.Windows.Forms.NumericUpDown();
+            this.numParkAlt = new System.Windows.Forms.NumericUpDown();
+            this.numParkAz = new System.Windows.Forms.NumericUpDown();
+            this.numParkTol = new System.Windows.Forms.NumericUpDown();
+            this.btReadSite = new System.Windows.Forms.Button();
+            this.btReadPark = new System.Windows.Forms.Button();
+            this.lblParkCheckNote = new System.Windows.Forms.Label();
             this.tabPageCommands = new System.Windows.Forms.TabPage();
             this.panel1 = new System.Windows.Forms.Panel();
             this.btApply = new System.Windows.Forms.Button();
             this.btCancel = new System.Windows.Forms.Button();
             this.groupBox1.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.numFastSpeed)).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)(this.numFastTime)).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)(this.numDecTime)).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)(this.numRaTime)).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)(this.numDecRate)).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)(this.numRaRrate)).BeginInit();
+            this.grpAutoPark.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.numSlowRate)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numFastRate)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numAutoParkRaTime)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numAutoParkDecTime)).BeginInit();
             this.tabDome.SuspendLayout();
             this.tabPageImage.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.picPreview)).BeginInit();
             this.tabPageZone.SuspendLayout();
             this.groupBox2.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)(this.numPositionTolerance)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numRecognitionAttempts)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.numMarkerIdAr)).BeginInit();
             ((System.ComponentModel.ISupportInitialize)(this.numMarkerIdDec)).BeginInit();
             this.tabPageTelescope.SuspendLayout();
+            this.tabPageParkCheck.SuspendLayout();
+            this.grpSite.SuspendLayout();
+            this.grpPark.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.numSiteLat)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numSiteLon)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numCoordTol)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numParkAlt)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numParkAz)).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numParkTol)).BeginInit();
             this.tabPageCommands.SuspendLayout();
             this.panel1.SuspendLayout();
             this.SuspendLayout();
@@ -160,218 +198,262 @@
             this.btTelescopeChoose.UseVisualStyleBackColor = true;
             this.btTelescopeChoose.Click += new System.EventHandler(this.btTelescopeChoose_Click);
             // 
-            // label5
-            // 
-            this.label5.AutoSize = true;
-            this.label5.Location = new System.Drawing.Point(19, 35);
-            this.label5.Name = "label5";
-            this.label5.Size = new System.Drawing.Size(54, 13);
-            this.label5.TabIndex = 34;
-            this.label5.Text = "R.A. step:";
-            this.label5.TextAlign = System.Drawing.ContentAlignment.TopRight;
-            // 
-            // label6
-            // 
-            this.label6.AutoSize = true;
-            this.label6.Location = new System.Drawing.Point(17, 57);
-            this.label6.Name = "label6";
-            this.label6.Size = new System.Drawing.Size(56, 13);
-            this.label6.TabIndex = 36;
-            this.label6.Text = "Dec. step:";
-            this.label6.TextAlign = System.Drawing.ContentAlignment.TopRight;
-            // 
             // groupBox1
             // 
-            this.groupBox1.Controls.Add(this.numFastSpeed);
-            this.groupBox1.Controls.Add(this.label9);
-            this.groupBox1.Controls.Add(this.numFastTime);
-            this.groupBox1.Controls.Add(this.label8);
-            this.groupBox1.Controls.Add(this.numDecTime);
-            this.groupBox1.Controls.Add(this.numRaTime);
-            this.groupBox1.Controls.Add(this.label7);
-            this.groupBox1.Controls.Add(this.numDecRate);
-            this.groupBox1.Controls.Add(this.numRaRrate);
-            this.groupBox1.Controls.Add(this.label6);
-            this.groupBox1.Controls.Add(this.label5);
-            this.groupBox1.Location = new System.Drawing.Point(11, 77);
+            this.groupBox1.Controls.Add(this.lblRateHeader);
+            this.groupBox1.Controls.Add(this.lblCommandHeader);
+            this.groupBox1.Controls.Add(this.lblSlow);
+            this.groupBox1.Controls.Add(this.numSlowRate);
+            this.groupBox1.Controls.Add(this.txtSlowCommand);
+            this.groupBox1.Controls.Add(this.btTestSlow);
+            this.groupBox1.Controls.Add(this.lblFast);
+            this.groupBox1.Controls.Add(this.numFastRate);
+            this.groupBox1.Controls.Add(this.txtFastCommand);
+            this.groupBox1.Controls.Add(this.btTestFast);
+            this.groupBox1.Controls.Add(this.chkCommandRaw);
+            this.groupBox1.Location = new System.Drawing.Point(11, 66);
             this.groupBox1.Name = "groupBox1";
-            this.groupBox1.Size = new System.Drawing.Size(225, 116);
+            this.groupBox1.Size = new System.Drawing.Size(427, 112);
             this.groupBox1.TabIndex = 38;
             this.groupBox1.TabStop = false;
-            this.groupBox1.Text = "Move buttons";
+            this.groupBox1.Text = "Movement speed";
             // 
-            // numFastSpeed
+            // lblRateHeader
             // 
-            this.numFastSpeed.Location = new System.Drawing.Point(78, 85);
-            this.numFastSpeed.Maximum = new decimal(new int[] {
-            10,
+            this.lblRateHeader.AutoSize = true;
+            this.lblRateHeader.Location = new System.Drawing.Point(60, 17);
+            this.lblRateHeader.Name = "lblRateHeader";
+            this.lblRateHeader.TabIndex = 50;
+            this.lblRateHeader.Text = "Speed (°/s)";
+            // 
+            // lblCommandHeader
+            // 
+            this.lblCommandHeader.AutoSize = true;
+            this.lblCommandHeader.Location = new System.Drawing.Point(140, 17);
+            this.lblCommandHeader.Name = "lblCommandHeader";
+            this.lblCommandHeader.TabIndex = 51;
+            this.lblCommandHeader.Text = "Mount command (optional)";
+            // 
+            // lblSlow
+            // 
+            this.lblSlow.AutoSize = true;
+            this.lblSlow.Location = new System.Drawing.Point(12, 38);
+            this.lblSlow.Name = "lblSlow";
+            this.lblSlow.TabIndex = 52;
+            this.lblSlow.Text = "Slow:";
+            // 
+            // numSlowRate
+            // 
+            this.numSlowRate.DecimalPlaces = 4;
+            this.numSlowRate.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            131072});
+            this.numSlowRate.Location = new System.Drawing.Point(60, 36);
+            this.numSlowRate.Maximum = new decimal(new int[] {
+            50,
             0,
             0,
             0});
-            this.numFastSpeed.Minimum = new decimal(new int[] {
+            this.numSlowRate.Minimum = new decimal(new int[] {
+            1,
+            0,
+            0,
+            262144});
+            this.numSlowRate.Name = "numSlowRate";
+            this.numSlowRate.Size = new System.Drawing.Size(70, 20);
+            this.numSlowRate.TabIndex = 53;
+            this.numSlowRate.Value = new decimal(new int[] {
             1,
             0,
             0,
             0});
-            this.numFastSpeed.Name = "numFastSpeed";
-            this.numFastSpeed.Size = new System.Drawing.Size(57, 20);
-            this.numFastSpeed.TabIndex = 46;
-            this.numFastSpeed.Value = new decimal(new int[] {
-            4,
-            0,
-            0,
-            0});
             // 
-            // label9
+            // txtSlowCommand
             // 
-            this.label9.AutoSize = true;
-            this.label9.Location = new System.Drawing.Point(11, 87);
-            this.label9.Name = "label9";
-            this.label9.Size = new System.Drawing.Size(62, 13);
-            this.label9.TabIndex = 45;
-            this.label9.Text = ">> multiplier";
-            this.label9.TextAlign = System.Drawing.ContentAlignment.TopRight;
+            this.txtSlowCommand.Location = new System.Drawing.Point(140, 36);
+            this.txtSlowCommand.Name = "txtSlowCommand";
+            this.txtSlowCommand.Size = new System.Drawing.Size(210, 20);
+            this.txtSlowCommand.TabIndex = 54;
+            this.txtSlowCommand.TextChanged += new System.EventHandler(this.SpeedCommand_TextChanged);
             // 
-            // numFastTime
+            // btTestSlow
             // 
-            this.numFastTime.Location = new System.Drawing.Point(141, 85);
-            this.numFastTime.Maximum = new decimal(new int[] {
-            10,
-            0,
-            0,
-            0});
-            this.numFastTime.Minimum = new decimal(new int[] {
+            this.btTestSlow.Location = new System.Drawing.Point(358, 35);
+            this.btTestSlow.Name = "btTestSlow";
+            this.btTestSlow.Size = new System.Drawing.Size(58, 22);
+            this.btTestSlow.TabIndex = 55;
+            this.btTestSlow.Text = "Test";
+            this.btTestSlow.UseVisualStyleBackColor = true;
+            this.btTestSlow.Click += new System.EventHandler(this.btTestSlow_Click);
+            // 
+            // lblFast
+            // 
+            this.lblFast.AutoSize = true;
+            this.lblFast.Location = new System.Drawing.Point(12, 64);
+            this.lblFast.Name = "lblFast";
+            this.lblFast.TabIndex = 56;
+            this.lblFast.Text = "Fast:";
+            // 
+            // numFastRate
+            // 
+            this.numFastRate.DecimalPlaces = 4;
+            this.numFastRate.Increment = new decimal(new int[] {
             1,
             0,
             0,
+            131072});
+            this.numFastRate.Location = new System.Drawing.Point(60, 62);
+            this.numFastRate.Maximum = new decimal(new int[] {
+            50,
+            0,
+            0,
             0});
-            this.numFastTime.Name = "numFastTime";
-            this.numFastTime.Size = new System.Drawing.Size(57, 20);
-            this.numFastTime.TabIndex = 44;
-            this.numFastTime.Value = new decimal(new int[] {
+            this.numFastRate.Minimum = new decimal(new int[] {
+            1,
+            0,
+            0,
+            262144});
+            this.numFastRate.Name = "numFastRate";
+            this.numFastRate.Size = new System.Drawing.Size(70, 20);
+            this.numFastRate.TabIndex = 57;
+            this.numFastRate.Value = new decimal(new int[] {
             2,
             0,
             0,
             0});
             // 
-            // label8
+            // txtFastCommand
             // 
-            this.label8.AutoSize = true;
-            this.label8.Location = new System.Drawing.Point(147, 16);
-            this.label8.Name = "label8";
-            this.label8.Size = new System.Drawing.Size(52, 13);
-            this.label8.TabIndex = 43;
-            this.label8.Text = "time (sec)";
-            this.label8.TextAlign = System.Drawing.ContentAlignment.TopRight;
+            this.txtFastCommand.Location = new System.Drawing.Point(140, 62);
+            this.txtFastCommand.Name = "txtFastCommand";
+            this.txtFastCommand.Size = new System.Drawing.Size(210, 20);
+            this.txtFastCommand.TabIndex = 58;
+            this.txtFastCommand.TextChanged += new System.EventHandler(this.SpeedCommand_TextChanged);
             // 
-            // numDecTime
+            // btTestFast
             // 
-            this.numDecTime.DecimalPlaces = 2;
-            this.numDecTime.Increment = new decimal(new int[] {
+            this.btTestFast.Location = new System.Drawing.Point(358, 61);
+            this.btTestFast.Name = "btTestFast";
+            this.btTestFast.Size = new System.Drawing.Size(58, 22);
+            this.btTestFast.TabIndex = 59;
+            this.btTestFast.Text = "Test";
+            this.btTestFast.UseVisualStyleBackColor = true;
+            this.btTestFast.Click += new System.EventHandler(this.btTestFast_Click);
+            // 
+            // chkCommandRaw
+            // 
+            this.chkCommandRaw.AutoSize = true;
+            this.chkCommandRaw.Location = new System.Drawing.Point(140, 88);
+            this.chkCommandRaw.Name = "chkCommandRaw";
+            this.chkCommandRaw.TabIndex = 60;
+            this.chkCommandRaw.Text = "Send commands raw";
+            this.chkCommandRaw.UseVisualStyleBackColor = true;
+            // 
+            // grpAutoPark
+            // 
+            this.grpAutoPark.Controls.Add(this.lblAutoParkSpeed);
+            this.grpAutoPark.Controls.Add(this.cmbAutoParkSpeed);
+            this.grpAutoPark.Controls.Add(this.lblAutoParkRaTime);
+            this.grpAutoPark.Controls.Add(this.numAutoParkRaTime);
+            this.grpAutoPark.Controls.Add(this.lblAutoParkDecTime);
+            this.grpAutoPark.Controls.Add(this.numAutoParkDecTime);
+            this.grpAutoPark.Location = new System.Drawing.Point(11, 186);
+            this.grpAutoPark.Name = "grpAutoPark";
+            this.grpAutoPark.Size = new System.Drawing.Size(225, 104);
+            this.grpAutoPark.TabIndex = 61;
+            this.grpAutoPark.TabStop = false;
+            this.grpAutoPark.Text = "AutoPark";
+            // 
+            // lblAutoParkSpeed
+            // 
+            this.lblAutoParkSpeed.AutoSize = true;
+            this.lblAutoParkSpeed.Location = new System.Drawing.Point(12, 24);
+            this.lblAutoParkSpeed.Name = "lblAutoParkSpeed";
+            this.lblAutoParkSpeed.TabIndex = 62;
+            this.lblAutoParkSpeed.Text = "Speed:";
+            // 
+            // cmbAutoParkSpeed
+            // 
+            this.cmbAutoParkSpeed.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbAutoParkSpeed.FormattingEnabled = true;
+            this.cmbAutoParkSpeed.Items.AddRange(new object[] {
+            "Slow",
+            "Fast"});
+            this.cmbAutoParkSpeed.Location = new System.Drawing.Point(135, 21);
+            this.cmbAutoParkSpeed.Name = "cmbAutoParkSpeed";
+            this.cmbAutoParkSpeed.Size = new System.Drawing.Size(75, 21);
+            this.cmbAutoParkSpeed.TabIndex = 63;
+            // 
+            // lblAutoParkRaTime
+            // 
+            this.lblAutoParkRaTime.AutoSize = true;
+            this.lblAutoParkRaTime.Location = new System.Drawing.Point(12, 50);
+            this.lblAutoParkRaTime.Name = "lblAutoParkRaTime";
+            this.lblAutoParkRaTime.TabIndex = 64;
+            this.lblAutoParkRaTime.Text = "R.A. first move (sec):";
+            // 
+            // numAutoParkRaTime
+            // 
+            this.numAutoParkRaTime.DecimalPlaces = 2;
+            this.numAutoParkRaTime.Increment = new decimal(new int[] {
             1,
             0,
             0,
             65536});
-            this.numDecTime.Location = new System.Drawing.Point(142, 55);
-            this.numDecTime.Maximum = new decimal(new int[] {
-            10,
+            this.numAutoParkRaTime.Location = new System.Drawing.Point(135, 48);
+            this.numAutoParkRaTime.Maximum = new decimal(new int[] {
+            60,
             0,
             0,
             0});
-            this.numDecTime.Minimum = new decimal(new int[] {
+            this.numAutoParkRaTime.Minimum = new decimal(new int[] {
             1,
             0,
             0,
             65536});
-            this.numDecTime.Name = "numDecTime";
-            this.numDecTime.Size = new System.Drawing.Size(57, 20);
-            this.numDecTime.TabIndex = 42;
-            this.numDecTime.Value = new decimal(new int[] {
-            1,
-            0,
-            0,
-            65536});
-            // 
-            // numRaTime
-            // 
-            this.numRaTime.DecimalPlaces = 2;
-            this.numRaTime.Increment = new decimal(new int[] {
-            1,
-            0,
-            0,
-            65536});
-            this.numRaTime.Location = new System.Drawing.Point(142, 33);
-            this.numRaTime.Maximum = new decimal(new int[] {
-            10,
-            0,
-            0,
-            0});
-            this.numRaTime.Minimum = new decimal(new int[] {
-            1,
-            0,
-            0,
-            65536});
-            this.numRaTime.Name = "numRaTime";
-            this.numRaTime.Size = new System.Drawing.Size(57, 20);
-            this.numRaTime.TabIndex = 41;
-            this.numRaTime.Value = new decimal(new int[] {
-            1,
-            0,
-            0,
-            65536});
-            // 
-            // label7
-            // 
-            this.label7.AutoSize = true;
-            this.label7.Location = new System.Drawing.Point(88, 16);
-            this.label7.Name = "label7";
-            this.label7.Size = new System.Drawing.Size(36, 13);
-            this.label7.TabIndex = 40;
-            this.label7.Text = "speed";
-            this.label7.TextAlign = System.Drawing.ContentAlignment.TopRight;
-            // 
-            // numDecRate
-            // 
-            this.numDecRate.DecimalPlaces = 2;
-            this.numDecRate.Location = new System.Drawing.Point(79, 55);
-            this.numDecRate.Maximum = new decimal(new int[] {
-            10,
-            0,
-            0,
-            0});
-            this.numDecRate.Minimum = new decimal(new int[] {
-            10,
-            0,
-            0,
-            -2147483648});
-            this.numDecRate.Name = "numDecRate";
-            this.numDecRate.Size = new System.Drawing.Size(57, 20);
-            this.numDecRate.TabIndex = 39;
-            this.numDecRate.Value = new decimal(new int[] {
-            1,
+            this.numAutoParkRaTime.Name = "numAutoParkRaTime";
+            this.numAutoParkRaTime.Size = new System.Drawing.Size(75, 20);
+            this.numAutoParkRaTime.TabIndex = 65;
+            this.numAutoParkRaTime.Value = new decimal(new int[] {
+            3,
             0,
             0,
             0});
             // 
-            // numRaRrate
+            // lblAutoParkDecTime
             // 
-            this.numRaRrate.DecimalPlaces = 2;
-            this.numRaRrate.Location = new System.Drawing.Point(79, 33);
-            this.numRaRrate.Maximum = new decimal(new int[] {
-            10,
+            this.lblAutoParkDecTime.AutoSize = true;
+            this.lblAutoParkDecTime.Location = new System.Drawing.Point(12, 76);
+            this.lblAutoParkDecTime.Name = "lblAutoParkDecTime";
+            this.lblAutoParkDecTime.TabIndex = 66;
+            this.lblAutoParkDecTime.Text = "Dec. first move (sec):";
+            // 
+            // numAutoParkDecTime
+            // 
+            this.numAutoParkDecTime.DecimalPlaces = 2;
+            this.numAutoParkDecTime.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            65536});
+            this.numAutoParkDecTime.Location = new System.Drawing.Point(135, 74);
+            this.numAutoParkDecTime.Maximum = new decimal(new int[] {
+            60,
             0,
             0,
             0});
-            this.numRaRrate.Minimum = new decimal(new int[] {
-            10,
-            0,
-            0,
-            -2147483648});
-            this.numRaRrate.Name = "numRaRrate";
-            this.numRaRrate.Size = new System.Drawing.Size(57, 20);
-            this.numRaRrate.TabIndex = 38;
-            this.numRaRrate.Value = new decimal(new int[] {
+            this.numAutoParkDecTime.Minimum = new decimal(new int[] {
             1,
+            0,
+            0,
+            65536});
+            this.numAutoParkDecTime.Name = "numAutoParkDecTime";
+            this.numAutoParkDecTime.Size = new System.Drawing.Size(75, 20);
+            this.numAutoParkDecTime.TabIndex = 67;
+            this.numAutoParkDecTime.Value = new decimal(new int[] {
+            3,
             0,
             0,
             0});
@@ -382,6 +464,7 @@
             this.tabDome.Controls.Add(this.tabPageImage);
             this.tabDome.Controls.Add(this.tabPageZone);
             this.tabDome.Controls.Add(this.tabPageTelescope);
+            this.tabDome.Controls.Add(this.tabPageParkCheck);
             this.tabDome.Controls.Add(this.tabPageCommands);
             this.tabDome.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tabDome.Location = new System.Drawing.Point(0, 0);
@@ -536,6 +619,8 @@
             // 
             // groupBox2
             // 
+            this.groupBox2.Controls.Add(this.lblRecognitionAttempts);
+            this.groupBox2.Controls.Add(this.numRecognitionAttempts);
             this.groupBox2.Controls.Add(this.label13);
             this.groupBox2.Controls.Add(this.label3);
             this.groupBox2.Controls.Add(this.numPositionTolerance);
@@ -548,7 +633,7 @@
             this.groupBox2.Controls.Add(this.label11);
             this.groupBox2.Location = new System.Drawing.Point(8, 17);
             this.groupBox2.Name = "groupBox2";
-            this.groupBox2.Size = new System.Drawing.Size(253, 189);
+            this.groupBox2.Size = new System.Drawing.Size(253, 197);
             this.groupBox2.TabIndex = 40;
             this.groupBox2.TabStop = false;
             // 
@@ -561,6 +646,37 @@
             this.label13.TabIndex = 39;
             this.label13.Text = "Green Light tolerance (pixel)";
             this.label13.TextAlign = System.Drawing.ContentAlignment.TopRight;
+            // 
+            // lblRecognitionAttempts
+            // 
+            this.lblRecognitionAttempts.AutoSize = true;
+            this.lblRecognitionAttempts.Location = new System.Drawing.Point(23, 166);
+            this.lblRecognitionAttempts.Name = "lblRecognitionAttempts";
+            this.lblRecognitionAttempts.Size = new System.Drawing.Size(140, 13);
+            this.lblRecognitionAttempts.TabIndex = 41;
+            this.lblRecognitionAttempts.Text = "Marker recognition attempts";
+            // 
+            // numRecognitionAttempts
+            // 
+            this.numRecognitionAttempts.Location = new System.Drawing.Point(177, 164);
+            this.numRecognitionAttempts.Maximum = new decimal(new int[] {
+            50,
+            0,
+            0,
+            0});
+            this.numRecognitionAttempts.Minimum = new decimal(new int[] {
+            1,
+            0,
+            0,
+            0});
+            this.numRecognitionAttempts.Name = "numRecognitionAttempts";
+            this.numRecognitionAttempts.Size = new System.Drawing.Size(59, 20);
+            this.numRecognitionAttempts.TabIndex = 42;
+            this.numRecognitionAttempts.Value = new decimal(new int[] {
+            5,
+            0,
+            0,
+            0});
             // 
             // label3
             // 
@@ -665,6 +781,7 @@
             this.tabPageTelescope.Controls.Add(this.btShowSpeed);
             this.tabPageTelescope.Controls.Add(this.txtTelescopeDriver);
             this.tabPageTelescope.Controls.Add(this.groupBox1);
+            this.tabPageTelescope.Controls.Add(this.grpAutoPark);
             this.tabPageTelescope.Controls.Add(this.btTelescopeChoose);
             this.tabPageTelescope.Controls.Add(this.label4);
             this.tabPageTelescope.Location = new System.Drawing.Point(4, 25);
@@ -678,23 +795,311 @@
             this.txtAllowedRates.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Bottom) 
             | System.Windows.Forms.AnchorStyles.Left) 
             | System.Windows.Forms.AnchorStyles.Right)));
-            this.txtAllowedRates.Location = new System.Drawing.Point(256, 112);
+            this.txtAllowedRates.Location = new System.Drawing.Point(256, 221);
             this.txtAllowedRates.Multiline = true;
             this.txtAllowedRates.Name = "txtAllowedRates";
             this.txtAllowedRates.ReadOnly = true;
             this.txtAllowedRates.ScrollBars = System.Windows.Forms.ScrollBars.Vertical;
-            this.txtAllowedRates.Size = new System.Drawing.Size(182, 247);
+            this.txtAllowedRates.Size = new System.Drawing.Size(182, 138);
             this.txtAllowedRates.TabIndex = 40;
             // 
             // btShowSpeed
             // 
-            this.btShowSpeed.Location = new System.Drawing.Point(256, 83);
+            this.btShowSpeed.Location = new System.Drawing.Point(256, 192);
             this.btShowSpeed.Name = "btShowSpeed";
             this.btShowSpeed.Size = new System.Drawing.Size(128, 23);
             this.btShowSpeed.TabIndex = 39;
             this.btShowSpeed.Text = "Show allowed speed";
             this.btShowSpeed.UseVisualStyleBackColor = true;
             this.btShowSpeed.Click += new System.EventHandler(this.btShowSpeed_Click);
+            // 
+            // tabPageParkCheck
+            // 
+            this.tabPageParkCheck.Controls.Add(this.grpSite);
+            this.tabPageParkCheck.Controls.Add(this.grpPark);
+            this.tabPageParkCheck.Controls.Add(this.lblParkCheckNote);
+            this.tabPageParkCheck.Location = new System.Drawing.Point(4, 25);
+            this.tabPageParkCheck.Name = "tabPageParkCheck";
+            this.tabPageParkCheck.Padding = new System.Windows.Forms.Padding(3);
+            this.tabPageParkCheck.Size = new System.Drawing.Size(446, 367);
+            this.tabPageParkCheck.TabIndex = 4;
+            this.tabPageParkCheck.Text = "Park check";
+            // 
+            // grpSite
+            // 
+            this.grpSite.Controls.Add(this.chkSiteCheck);
+            this.grpSite.Controls.Add(this.lblSiteLat);
+            this.grpSite.Controls.Add(this.lblSiteLon);
+            this.grpSite.Controls.Add(this.lblCoordTol);
+            this.grpSite.Controls.Add(this.numSiteLat);
+            this.grpSite.Controls.Add(this.numSiteLon);
+            this.grpSite.Controls.Add(this.numCoordTol);
+            this.grpSite.Controls.Add(this.btReadSite);
+            this.grpSite.Location = new System.Drawing.Point(8, 10);
+            this.grpSite.Name = "grpSite";
+            this.grpSite.Size = new System.Drawing.Size(430, 100);
+            this.grpSite.TabIndex = 0;
+            this.grpSite.TabStop = false;
+            this.grpSite.Text = "Site";
+            // 
+            // grpPark
+            // 
+            this.grpPark.Controls.Add(this.chkParkCheck);
+            this.grpPark.Controls.Add(this.lblParkAlt);
+            this.grpPark.Controls.Add(this.lblParkAz);
+            this.grpPark.Controls.Add(this.lblParkTol);
+            this.grpPark.Controls.Add(this.numParkAlt);
+            this.grpPark.Controls.Add(this.numParkAz);
+            this.grpPark.Controls.Add(this.numParkTol);
+            this.grpPark.Controls.Add(this.btReadPark);
+            this.grpPark.Location = new System.Drawing.Point(8, 118);
+            this.grpPark.Name = "grpPark";
+            this.grpPark.Size = new System.Drawing.Size(430, 100);
+            this.grpPark.TabIndex = 1;
+            this.grpPark.TabStop = false;
+            this.grpPark.Text = "Park position";
+            // 
+            // chkSiteCheck
+            // 
+            this.chkSiteCheck.AutoSize = true;
+            this.chkSiteCheck.Location = new System.Drawing.Point(15, 20);
+            this.chkSiteCheck.Name = "chkSiteCheck";
+            this.chkSiteCheck.Size = new System.Drawing.Size(250, 17);
+            this.chkSiteCheck.TabIndex = 0;
+            this.chkSiteCheck.Text = "Check mount RA/Dec against site and PC time";
+            this.chkSiteCheck.UseVisualStyleBackColor = true;
+            this.chkSiteCheck.CheckedChanged += new System.EventHandler(this.ParkCheckEnabled_CheckedChanged);
+            // 
+            // chkParkCheck
+            // 
+            this.chkParkCheck.AutoSize = true;
+            this.chkParkCheck.Location = new System.Drawing.Point(15, 20);
+            this.chkParkCheck.Name = "chkParkCheck";
+            this.chkParkCheck.Size = new System.Drawing.Size(250, 17);
+            this.chkParkCheck.TabIndex = 0;
+            this.chkParkCheck.Text = "Highlight Alt/Az when the mount is at park position";
+            this.chkParkCheck.UseVisualStyleBackColor = true;
+            this.chkParkCheck.CheckedChanged += new System.EventHandler(this.ParkCheckEnabled_CheckedChanged);
+            // 
+            // lblSiteLat
+            // 
+            this.lblSiteLat.AutoSize = true;
+            this.lblSiteLat.Location = new System.Drawing.Point(15, 48);
+            this.lblSiteLat.Name = "lblSiteLat";
+            this.lblSiteLat.Size = new System.Drawing.Size(70, 13);
+            this.lblSiteLat.TabIndex = 1;
+            this.lblSiteLat.Text = "Latitude (°):";
+            // 
+            // lblSiteLon
+            // 
+            this.lblSiteLon.AutoSize = true;
+            this.lblSiteLon.Location = new System.Drawing.Point(15, 74);
+            this.lblSiteLon.Name = "lblSiteLon";
+            this.lblSiteLon.Size = new System.Drawing.Size(70, 13);
+            this.lblSiteLon.TabIndex = 1;
+            this.lblSiteLon.Text = "Longitude (°, East +):";
+            // 
+            // lblCoordTol
+            // 
+            this.lblCoordTol.AutoSize = true;
+            this.lblCoordTol.Location = new System.Drawing.Point(290, 48);
+            this.lblCoordTol.Name = "lblCoordTol";
+            this.lblCoordTol.Size = new System.Drawing.Size(70, 13);
+            this.lblCoordTol.TabIndex = 1;
+            this.lblCoordTol.Text = "Tolerance (°):";
+            // 
+            // lblParkAlt
+            // 
+            this.lblParkAlt.AutoSize = true;
+            this.lblParkAlt.Location = new System.Drawing.Point(15, 48);
+            this.lblParkAlt.Name = "lblParkAlt";
+            this.lblParkAlt.Size = new System.Drawing.Size(70, 13);
+            this.lblParkAlt.TabIndex = 1;
+            this.lblParkAlt.Text = "Altitude (°):";
+            // 
+            // lblParkAz
+            // 
+            this.lblParkAz.AutoSize = true;
+            this.lblParkAz.Location = new System.Drawing.Point(15, 74);
+            this.lblParkAz.Name = "lblParkAz";
+            this.lblParkAz.Size = new System.Drawing.Size(70, 13);
+            this.lblParkAz.TabIndex = 1;
+            this.lblParkAz.Text = "Azimuth (°):";
+            // 
+            // lblParkTol
+            // 
+            this.lblParkTol.AutoSize = true;
+            this.lblParkTol.Location = new System.Drawing.Point(290, 48);
+            this.lblParkTol.Name = "lblParkTol";
+            this.lblParkTol.Size = new System.Drawing.Size(70, 13);
+            this.lblParkTol.TabIndex = 1;
+            this.lblParkTol.Text = "Tolerance (°):";
+            // 
+            // numSiteLat
+            // 
+            this.numSiteLat.DecimalPlaces = 6;
+            this.numSiteLat.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            262144});
+            this.numSiteLat.Location = new System.Drawing.Point(160, 46);
+            this.numSiteLat.Maximum = new decimal(new int[] {
+            90,
+            0,
+            0,
+            0});
+            this.numSiteLat.Minimum = new decimal(new int[] {
+            90,
+            0,
+            0,
+            -2147483648});
+            this.numSiteLat.Name = "numSiteLat";
+            this.numSiteLat.Size = new System.Drawing.Size(100, 20);
+            this.numSiteLat.TabIndex = 2;
+            // 
+            // numSiteLon
+            // 
+            this.numSiteLon.DecimalPlaces = 6;
+            this.numSiteLon.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            262144});
+            this.numSiteLon.Location = new System.Drawing.Point(160, 72);
+            this.numSiteLon.Maximum = new decimal(new int[] {
+            180,
+            0,
+            0,
+            0});
+            this.numSiteLon.Minimum = new decimal(new int[] {
+            180,
+            0,
+            0,
+            -2147483648});
+            this.numSiteLon.Name = "numSiteLon";
+            this.numSiteLon.Size = new System.Drawing.Size(100, 20);
+            this.numSiteLon.TabIndex = 3;
+            // 
+            // numCoordTol
+            // 
+            this.numCoordTol.DecimalPlaces = 2;
+            this.numCoordTol.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            65536});
+            this.numCoordTol.Location = new System.Drawing.Point(370, 46);
+            this.numCoordTol.Maximum = new decimal(new int[] {
+            45,
+            0,
+            0,
+            0});
+            this.numCoordTol.Minimum = new decimal(new int[] {
+            1,
+            0,
+            0,
+            131072});
+            this.numCoordTol.Name = "numCoordTol";
+            this.numCoordTol.Size = new System.Drawing.Size(50, 20);
+            this.numCoordTol.TabIndex = 4;
+            // 
+            // numParkAlt
+            // 
+            this.numParkAlt.DecimalPlaces = 2;
+            this.numParkAlt.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            131072});
+            this.numParkAlt.Location = new System.Drawing.Point(160, 46);
+            this.numParkAlt.Maximum = new decimal(new int[] {
+            90,
+            0,
+            0,
+            0});
+            this.numParkAlt.Minimum = new decimal(new int[] {
+            90,
+            0,
+            0,
+            -2147483648});
+            this.numParkAlt.Name = "numParkAlt";
+            this.numParkAlt.Size = new System.Drawing.Size(100, 20);
+            this.numParkAlt.TabIndex = 5;
+            // 
+            // numParkAz
+            // 
+            this.numParkAz.DecimalPlaces = 2;
+            this.numParkAz.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            131072});
+            this.numParkAz.Location = new System.Drawing.Point(160, 72);
+            this.numParkAz.Maximum = new decimal(new int[] {
+            360,
+            0,
+            0,
+            0});
+            this.numParkAz.Minimum = new decimal(new int[] {
+            0,
+            0,
+            0,
+            0});
+            this.numParkAz.Name = "numParkAz";
+            this.numParkAz.Size = new System.Drawing.Size(100, 20);
+            this.numParkAz.TabIndex = 6;
+            // 
+            // numParkTol
+            // 
+            this.numParkTol.DecimalPlaces = 2;
+            this.numParkTol.Increment = new decimal(new int[] {
+            1,
+            0,
+            0,
+            65536});
+            this.numParkTol.Location = new System.Drawing.Point(370, 46);
+            this.numParkTol.Maximum = new decimal(new int[] {
+            45,
+            0,
+            0,
+            0});
+            this.numParkTol.Minimum = new decimal(new int[] {
+            1,
+            0,
+            0,
+            131072});
+            this.numParkTol.Name = "numParkTol";
+            this.numParkTol.Size = new System.Drawing.Size(50, 20);
+            this.numParkTol.TabIndex = 7;
+            // 
+            // btReadSite
+            // 
+            this.btReadSite.Location = new System.Drawing.Point(290, 70);
+            this.btReadSite.Name = "btReadSite";
+            this.btReadSite.Size = new System.Drawing.Size(130, 24);
+            this.btReadSite.TabIndex = 10;
+            this.btReadSite.Text = "Read from mount";
+            this.btReadSite.UseVisualStyleBackColor = true;
+            this.btReadSite.Click += new System.EventHandler(this.btReadSite_Click);
+            // 
+            // btReadPark
+            // 
+            this.btReadPark.Location = new System.Drawing.Point(290, 70);
+            this.btReadPark.Name = "btReadPark";
+            this.btReadPark.Size = new System.Drawing.Size(130, 24);
+            this.btReadPark.TabIndex = 10;
+            this.btReadPark.Text = "Read from mount";
+            this.btReadPark.UseVisualStyleBackColor = true;
+            this.btReadPark.Click += new System.EventHandler(this.btReadPark_Click);
+            // 
+            // lblParkCheckNote
+            // 
+            this.lblParkCheckNote.Location = new System.Drawing.Point(8, 226);
+            this.lblParkCheckNote.Name = "lblParkCheckNote";
+            this.lblParkCheckNote.Size = new System.Drawing.Size(430, 80);
+            this.lblParkCheckNote.TabIndex = 2;
+            this.lblParkCheckNote.Text = "\"Read from mount\" copies the mount's CURRENT values (site, or position), not a stored park position: use it only when the mount is physically at park and its time and site are known to be correct.\r\nSome mounts do not update RA/Dec while parked: the RA/Dec check is done only when the mount is not parked.";
             // 
             // tabPageCommands
             // 
@@ -760,12 +1165,12 @@
             this.Load += new System.EventHandler(this.SettingsForm_Load);
             this.groupBox1.ResumeLayout(false);
             this.groupBox1.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)(this.numFastSpeed)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.numFastTime)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.numDecTime)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.numRaTime)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.numDecRate)).EndInit();
-            ((System.ComponentModel.ISupportInitialize)(this.numRaRrate)).EndInit();
+            this.grpAutoPark.ResumeLayout(false);
+            this.grpAutoPark.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.numSlowRate)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numFastRate)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numAutoParkRaTime)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numAutoParkDecTime)).EndInit();
             this.tabDome.ResumeLayout(false);
             this.tabPageImage.ResumeLayout(false);
             this.tabPageImage.PerformLayout();
@@ -774,10 +1179,22 @@
             this.groupBox2.ResumeLayout(false);
             this.groupBox2.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)(this.numPositionTolerance)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numRecognitionAttempts)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.numMarkerIdAr)).EndInit();
             ((System.ComponentModel.ISupportInitialize)(this.numMarkerIdDec)).EndInit();
             this.tabPageTelescope.ResumeLayout(false);
             this.tabPageTelescope.PerformLayout();
+            this.tabPageParkCheck.ResumeLayout(false);
+            this.grpSite.ResumeLayout(false);
+            this.grpSite.PerformLayout();
+            this.grpPark.ResumeLayout(false);
+            this.grpPark.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)(this.numSiteLat)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numSiteLon)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numCoordTol)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numParkAlt)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numParkAz)).EndInit();
+            ((System.ComponentModel.ISupportInitialize)(this.numParkTol)).EndInit();
             this.tabPageCommands.ResumeLayout(false);
             this.panel1.ResumeLayout(false);
             this.ResumeLayout(false);
@@ -791,18 +1208,25 @@
 		private System.Windows.Forms.Label label4;
 		private System.Windows.Forms.TextBox txtTelescopeDriver;
 		private System.Windows.Forms.Button btTelescopeChoose;
-		private System.Windows.Forms.Label label5;
-		private System.Windows.Forms.Label label6;
 		private System.Windows.Forms.GroupBox groupBox1;
-		private System.Windows.Forms.NumericUpDown numFastSpeed;
-		private System.Windows.Forms.Label label9;
-		private System.Windows.Forms.NumericUpDown numFastTime;
-		private System.Windows.Forms.Label label8;
-		private System.Windows.Forms.NumericUpDown numDecTime;
-		private System.Windows.Forms.NumericUpDown numRaTime;
-		private System.Windows.Forms.Label label7;
-		private System.Windows.Forms.NumericUpDown numDecRate;
-		private System.Windows.Forms.NumericUpDown numRaRrate;
+		private System.Windows.Forms.Label lblRateHeader;
+		private System.Windows.Forms.Label lblCommandHeader;
+		private System.Windows.Forms.Label lblSlow;
+		private System.Windows.Forms.NumericUpDown numSlowRate;
+		private System.Windows.Forms.TextBox txtSlowCommand;
+		private System.Windows.Forms.Button btTestSlow;
+		private System.Windows.Forms.Label lblFast;
+		private System.Windows.Forms.NumericUpDown numFastRate;
+		private System.Windows.Forms.TextBox txtFastCommand;
+		private System.Windows.Forms.Button btTestFast;
+		private System.Windows.Forms.CheckBox chkCommandRaw;
+		private System.Windows.Forms.GroupBox grpAutoPark;
+		private System.Windows.Forms.Label lblAutoParkSpeed;
+		private System.Windows.Forms.ComboBox cmbAutoParkSpeed;
+		private System.Windows.Forms.Label lblAutoParkRaTime;
+		private System.Windows.Forms.NumericUpDown numAutoParkRaTime;
+		private System.Windows.Forms.Label lblAutoParkDecTime;
+		private System.Windows.Forms.NumericUpDown numAutoParkDecTime;
 		private ThemedTabControl tabDome;
 		private System.Windows.Forms.TabPage tabPageCommands;
 		private System.Windows.Forms.TabPage tabPageTelescope;
@@ -831,9 +1255,31 @@
         private System.Windows.Forms.Label label12;
         private System.Windows.Forms.Label label13;
         private System.Windows.Forms.NumericUpDown numPositionTolerance;
+        private System.Windows.Forms.NumericUpDown numRecognitionAttempts;
+        private System.Windows.Forms.Label lblRecognitionAttempts;
         private System.Windows.Forms.GroupBox groupBox2;
         private System.Windows.Forms.TextBox txtAllowedRates;
         private System.Windows.Forms.Button btShowSpeed;
         private System.Windows.Forms.Label lbl_ImgSize;
+        private System.Windows.Forms.TabPage tabPageParkCheck;
+        private System.Windows.Forms.GroupBox grpSite;
+        private System.Windows.Forms.GroupBox grpPark;
+        private System.Windows.Forms.CheckBox chkSiteCheck;
+        private System.Windows.Forms.CheckBox chkParkCheck;
+        private System.Windows.Forms.Label lblSiteLat;
+        private System.Windows.Forms.Label lblSiteLon;
+        private System.Windows.Forms.Label lblCoordTol;
+        private System.Windows.Forms.Label lblParkAlt;
+        private System.Windows.Forms.Label lblParkAz;
+        private System.Windows.Forms.Label lblParkTol;
+        private System.Windows.Forms.NumericUpDown numSiteLat;
+        private System.Windows.Forms.NumericUpDown numSiteLon;
+        private System.Windows.Forms.NumericUpDown numCoordTol;
+        private System.Windows.Forms.NumericUpDown numParkAlt;
+        private System.Windows.Forms.NumericUpDown numParkAz;
+        private System.Windows.Forms.NumericUpDown numParkTol;
+        private System.Windows.Forms.Button btReadSite;
+        private System.Windows.Forms.Button btReadPark;
+        private System.Windows.Forms.Label lblParkCheckNote;
     }
 }

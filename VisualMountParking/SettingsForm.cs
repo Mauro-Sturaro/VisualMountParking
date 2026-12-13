@@ -95,14 +95,15 @@ namespace VisualMountParking
             // Telescope
             txtTelescopeDriver.Text = Config.TelescopeDriver;
 
-            numRaRrate.Value = (decimal)Config.MoveRaRate;
-            numDecRate.Value = (decimal)Config.MoveDecRate;
+            numSlowRate.Value = ClampTo(numSlowRate, Config.SlowRate);
+            numFastRate.Value = ClampTo(numFastRate, Config.FastRate);
+            txtSlowCommand.Text = Config.SlowCommand ?? "";
+            txtFastCommand.Text = Config.FastCommand ?? "";
+            chkCommandRaw.Checked = Config.SpeedCommandRaw;
 
-            numRaTime.Value = (decimal)Config.MoveRaTime;
-            numDecTime.Value = (decimal)Config.MoveDecTime;
-
-            numFastSpeed.Value = (decimal)Config.FastRateMultiplier;
-            numFastTime.Value = (decimal)Config.FastTimeMultiplier;
+            cmbAutoParkSpeed.SelectedIndex = Config.AutoParkSpeed == MoveSpeed.Fast ? 1 : 0;
+            numAutoParkRaTime.Value = ClampTo(numAutoParkRaTime, Config.AutoParkRaSeconds);
+            numAutoParkDecTime.Value = ClampTo(numAutoParkDecTime, Config.AutoParkDecSeconds);
 
             // Image
             // dropdown items 
@@ -123,17 +124,30 @@ namespace VisualMountParking
             chkReverseDec.Checked = Config.AutoParkDec.ReverseDirection;
 
             numPositionTolerance.Value = (decimal)Config.PositionTolerance;
+            numRecognitionAttempts.Value = ClampTo(numRecognitionAttempts, Config.MarkerRecognitionAttempts);
 
+            // Park check
+            chkSiteCheck.Checked = Config.SiteLatitude.HasValue && Config.SiteLongitude.HasValue;
+            numSiteLat.Value = ClampTo(numSiteLat, Config.SiteLatitude ?? 0);
+            numSiteLon.Value = ClampTo(numSiteLon, Config.SiteLongitude ?? 0);
+            numCoordTol.Value = ClampTo(numCoordTol, Config.CoordinatesTolerance);
+            chkParkCheck.Checked = Config.ParkAltitude.HasValue && Config.ParkAzimuth.HasValue;
+            numParkAlt.Value = ClampTo(numParkAlt, Config.ParkAltitude ?? 0);
+            numParkAz.Value = ClampTo(numParkAz, Config.ParkAzimuth ?? 0);
+            numParkTol.Value = ClampTo(numParkTol, Config.ParkPositionTolerance);
+            UpdateParkCheckControls();
 
         }
         private void CopyFormToConfig()
         {
-            Config.MoveRaRate = (double)numRaRrate.Value;
-            Config.MoveDecRate = (double)numDecRate.Value;
-            Config.MoveRaTime = (double)numRaTime.Value;
-            Config.MoveDecTime = (double)numDecTime.Value;
-            Config.FastRateMultiplier = (double)numFastSpeed.Value;
-            Config.FastTimeMultiplier = (double)numFastTime.Value;
+            Config.SlowRate = (double)numSlowRate.Value;
+            Config.FastRate = (double)numFastRate.Value;
+            Config.SlowCommand = txtSlowCommand.Text.Trim();
+            Config.FastCommand = txtFastCommand.Text.Trim();
+            Config.SpeedCommandRaw = chkCommandRaw.Checked;
+            Config.AutoParkSpeed = cmbAutoParkSpeed.SelectedIndex == 1 ? MoveSpeed.Fast : MoveSpeed.Slow;
+            Config.AutoParkRaSeconds = (double)numAutoParkRaTime.Value;
+            Config.AutoParkDecSeconds = (double)numAutoParkDecTime.Value;
 
             // AutoPark			
             Config.AutoParkAR.MarkerId = (int)numMarkerIdAr.Value;
@@ -141,7 +155,105 @@ namespace VisualMountParking
             Config.AutoParkAR.ReverseDirection = chkReverseAR.Checked;
             Config.AutoParkDec.ReverseDirection = chkReverseDec.Checked;
             Config.PositionTolerance = (double)numPositionTolerance.Value;
+            Config.MarkerRecognitionAttempts = (int)numRecognitionAttempts.Value;
 
+            // Park check: valori null = controllo disattivato
+            Config.SiteLatitude = chkSiteCheck.Checked ? (double?)numSiteLat.Value : null;
+            Config.SiteLongitude = chkSiteCheck.Checked ? (double?)numSiteLon.Value : null;
+            Config.CoordinatesTolerance = (double)numCoordTol.Value;
+            Config.ParkAltitude = chkParkCheck.Checked ? (double?)numParkAlt.Value : null;
+            Config.ParkAzimuth = chkParkCheck.Checked ? (double?)numParkAz.Value : null;
+            Config.ParkPositionTolerance = (double)numParkTol.Value;
+        }
+
+        private static decimal ClampTo(NumericUpDown num, double value)
+        {
+            var v = (decimal)value;
+            return Math.Max(num.Minimum, Math.Min(num.Maximum, v));
+        }
+
+        /// <summary>
+        /// Montatura già connessa nella finestra principale, usata da "Read from mount"
+        /// (null o non connessa = pulsante disattivato).
+        /// </summary>
+        internal MyTelescope MainTelescope { get; set; }
+
+        private void ParkCheckEnabled_CheckedChanged(object sender, EventArgs e)
+        {
+            UpdateParkCheckControls();
+        }
+
+        private void UpdateParkCheckControls()
+        {
+            numSiteLat.Enabled = numSiteLon.Enabled = numCoordTol.Enabled = chkSiteCheck.Checked;
+            numParkAlt.Enabled = numParkAz.Enabled = numParkTol.Enabled = chkParkCheck.Checked;
+            var connected = MainTelescope != null && MainTelescope.IsTelescopeConnected;
+            btReadPark.Enabled = chkParkCheck.Checked && connected;
+            btReadSite.Enabled = chkSiteCheck.Checked && connected;
+            btTestSlow.Enabled = connected && txtSlowCommand.Text.Trim().Length > 0;
+            btTestFast.Enabled = connected && txtFastCommand.Text.Trim().Length > 0;
+        }
+
+        private void SpeedCommand_TextChanged(object sender, EventArgs e)
+        {
+            UpdateParkCheckControls();
+        }
+
+        private void btTestSlow_Click(object sender, EventArgs e) => TestSpeedCommand(txtSlowCommand.Text);
+
+        private void btTestFast_Click(object sender, EventArgs e) => TestSpeedCommand(txtFastCommand.Text);
+
+        // Invia il comando della velocità senza muovere la montatura
+        private void TestSpeedCommand(string command)
+        {
+            try
+            {
+                MainTelescope.SendCommandBlind(command.Trim(), chkCommandRaw.Checked);
+                MessageBox.Show(this, $"Command \"{command.Trim()}\" sent to the mount.", "Mount command",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(this, ex.Message, "Mount command failed", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void btReadSite_Click(object sender, EventArgs e)
+        {
+            var site = MainTelescope?.GetSiteTime();
+            if (site == null || !site.SiteLatitude.HasValue || !site.SiteLongitude.HasValue)
+            {
+                MessageBox.Show(this, "Site not available: connect the mount in the main window.", "Read from mount",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            var msg = $"The mount's CURRENT site is Lat {site.SiteLatitude.Value:0.000000}° / Lon {site.SiteLongitude.Value:0.000000}°.\r\nUse it as reference site?\r\n\r\n" +
+                      "The check compares the mount with these values: copy them only if you know the mount's site is correct, " +
+                      "otherwise enter the observatory coordinates by hand.";
+            if (MessageBox.Show(this, msg, "Read from mount", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                return;
+            numSiteLat.Value = ClampTo(numSiteLat, site.SiteLatitude.Value);
+            numSiteLon.Value = ClampTo(numSiteLon, site.SiteLongitude.Value);
+        }
+
+        private void btReadPark_Click(object sender, EventArgs e)
+        {
+            var pos = MainTelescope?.GetPosition();
+            if (pos == null || !pos.Altitude.HasValue || !pos.Azimuth.HasValue)
+            {
+                MessageBox.Show(this, "Position not available: connect the mount in the main window.", "Read from mount",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+            var msg = $"The mount's CURRENT position is Alt {pos.Altitude.Value:0.00}° / Az {pos.Azimuth.Value:0.00}°.\r\nUse it as park position?\r\n\r\n" +
+                      "Do it only if the mount is physically at park and its time and site are correct.";
+            if (pos.AtPark == true)
+                msg += "\r\n\r\nWARNING: the mount reports At Park; some mounts do not update their coordinates while parked: unpark it first.";
+            if (MessageBox.Show(this, msg, "Read from mount", MessageBoxButtons.YesNo,
+                    pos.AtPark == true ? MessageBoxIcon.Warning : MessageBoxIcon.Question) != DialogResult.Yes)
+                return;
+            numParkAlt.Value = ClampTo(numParkAlt, pos.Altitude.Value);
+            numParkAz.Value = ClampTo(numParkAz, pos.Azimuth.Value);
         }
 
         private void txtSource_Validated(object sender, EventArgs e)
@@ -255,10 +367,24 @@ namespace VisualMountParking
                 txtAllowedRates.Text = "Please select a mount driver";
                 return;
             }
+            // Con la montatura già connessa nella finestra principale usa quella connessione
+            if (MainTelescope != null && MainTelescope.IsTelescopeConnected
+                && string.Equals(MainTelescope.DriverName, txtTelescopeDriver.Text, StringComparison.OrdinalIgnoreCase))
+            {
+                txtAllowedRates.Text = MainTelescope.GetRatesTxt();
+                return;
+            }
             var t = new MyTelescope();
             t.Initialize(txtTelescopeDriver.Text);
             t.Connect();
-            txtAllowedRates.Text = t.GetRatesTxt();
+            try
+            {
+                txtAllowedRates.Text = t.GetRatesTxt();
+            }
+            finally
+            {
+                t.Disconnect();
+            }
         }
 
         private void btCancel_Click(object sender, EventArgs e)
