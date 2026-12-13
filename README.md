@@ -15,7 +15,7 @@ Visual Mount Parking solves this with a camera instead of better (and more expen
 1. Two [ArUco](https://docs.opencv.org/4.x/d5/dae/tutorial_aruco_detection.html) markers are attached to the mount (or to a fixed point that moves rigidly with it) — one used for the Right Ascension/Azimuth axis, one for Declination/Altitude.
 2. With the mount in the desired "parked" position, you capture a **reference image** from the camera and record the marker positions found in it.
 3. At any later time, the app grabs a new image, detects the same markers, and measures how far each one has drifted from its reference position.
-4. It then commands the mount, one axis at a time, to move toward the reference position using plain `MoveAxis` commands (the same as a hand controller), so it does not depend on where the mount *thinks* it is pointing. Since a single move rarely lands exactly on target, it waits for the mount to settle, re-measures, and computes the next move from the displacement actually observed, converging onto the reference position over a few iterations.
+4. It then commands the mount, one axis at a time, to move toward the reference position using plain `MoveAxis` commands (the same as a hand controller), so it does not depend on where the mount *thinks* it is pointing. Since a single move rarely lands exactly on target, it waits for the mount to settle, re-measures, and computes the next move from the displacement actually observed, converging onto the reference position over a few iterations. If a marker is not recognized in a frame (low light, slightly out-of-focus camera), the measurement is retried a configurable number of times while the mount stands still; the live view keeps updating throughout, so you can press **STOP** at any time.
 5. Safety checks stop the procedure (and the mount) if it does not converge, if the marker stops moving or moves away from the target, or if the total move time exceeds a limit.
 6. Once both markers are within the configured tolerance, the mount is considered "in position" (green border around the image) and can be parked.
 
@@ -24,7 +24,7 @@ The whole process only needs a camera that already has a usable view of the moun
 ## Features
 
 - ArUco marker detection and tracking via [Emgu.CV](https://www.emgu.com/) (OpenCV for .NET)
-- Iterative, self-correcting positioning algorithm — no camera/mount calibration required — with safety limits (maximum moves, total move time, divergence and stall detection)
+- Iterative, self-correcting positioning algorithm — no camera/mount calibration required — with safety limits (maximum moves, total move time, divergence and stall detection) and retries on frames where the markers are not recognized
 - Mount control through the [ASCOM](https://ascom-standards.org/) platform, compatible with virtually any ASCOM-capable mount driver
 - Multiple image sources: HTTP(S) camera snapshot URL, RTSP stream, local/network file (e.g. an FTP-synced snapshot), or a local webcam
 - Two selectable reference images
@@ -58,7 +58,7 @@ The build targets `x64` (required by the native OpenCV binaries pulled in by Emg
 5. Launch the app and open **Settings**:
    - point it at your ASCOM telescope driver;
    - configure the camera source (URL, RTSP, file path, or webcam) in the **Image** tab;
-   - set the marker ID used for each axis and the position tolerance in the **Markers** tab;
+   - set the marker ID used for each axis, the position tolerance and the number of marker recognition attempts in the **Markers** tab (raise it if the markers are often missed, e.g. with very little light at night);
    - set the rate/timing values for jogging in the **Telescope** tab;
    - optionally, in the **Park check** tab, enter the observatory site and the park position (Alt/Az) to enable the checks of the **Mount Position** panel. "Read from mount" copies the mount's *current* values: use it only when the mount is physically at park and its time and site are known to be correct.
 6. With the mount manually positioned exactly where you want it to park, capture the reference image in the **Image** tab and save.
