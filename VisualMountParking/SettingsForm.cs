@@ -64,7 +64,9 @@ namespace VisualMountParking
         private static async Task<Bitmap> LoadWithRetryAsync(ICamera camera)
         {
             Bitmap img = null;
-            for (int i = 0; i < 40; i++) // ~10 secondi di attesa massima
+            // ~20 secondi di attesa massima: una Reolink sullo stream main impiega già 4-5 s
+            // solo per aprire la connessione RTSP.
+            for (int i = 0; i < 80; i++)
             {
                 img?.Dispose();
                 img = await camera.LoadImageAsync();
@@ -111,10 +113,10 @@ namespace VisualMountParking
             foreach (var item in CameraFactory.Instance.Names)
                 cmbSourceType.Items.Add(item);
             // set current selection
+            // (SelectedIndexChanged mostra in txtSource le impostazioni del tipo scelto)
             int i = CameraFactory.Instance.Names.IndexOf(Config.CameraName);
+            _shownSourceType = null;
             cmbSourceType.SelectedIndex = Math.Max(i, 0);
-
-            txtSource.Text = Config.CameraSettings;
 
             // AutoPark
             numMarkerIdAr.Value = Config.AutoParkAR.MarkerId;
@@ -259,12 +261,29 @@ namespace VisualMountParking
         private void txtSource_Validated(object sender, EventArgs e)
         {
             Config.CameraSettings = txtSource.Text;
+            Config.SetCameraSettingsFor(Config.CameraName, txtSource.Text);
         }
+
+        // Tipo di camera di cui txtSource mostra ora le impostazioni (null finché il form
+        // non è stato caricato)
+        private string _shownSourceType;
 
         private void cmbSourceType_SelectedIndexChanged(object sender, EventArgs e)
         {
+            var newType = (string)cmbSourceType.SelectedItem;
+            // null: Items.Clear() durante il caricamento del form, nessun tipo selezionato
+            if (newType == null || newType == _shownSourceType)
+                return;
 
-            Config.CameraName = (string)cmbSourceType.SelectedItem;
+            // Si ricorda quanto scritto per il tipo precedente e si mostra l'ultimo valore
+            // inserito per il nuovo tipo
+            if (_shownSourceType != null)
+                Config.SetCameraSettingsFor(_shownSourceType, txtSource.Text);
+            _shownSourceType = newType;
+
+            Config.CameraName = newType;
+            Config.CameraSettings = Config.GetCameraSettingsFor(newType);
+            txtSource.Text = Config.CameraSettings;
             //switch (Config.SourceType)
             //{
             //    case ImageSourceType.File:

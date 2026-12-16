@@ -24,8 +24,12 @@ namespace VisualMountParking
         public Bitmap ReferenceImage1 { get; set; }
         [JsonIgnore] // We save the image as a distinct file
         public Bitmap ReferenceImage2 { get; set; }
+        // Impostazioni della camera attiva (CameraName): è il valore che usano AutoPark e Preview
         public string CameraSettings { get; set; }
         public string CameraName { get; set; }
+        // Ultime impostazioni inserite per ciascun tipo di camera, così cambiando tipo nei
+        // Settings non si perde l'URL/percorso degli altri
+        public Dictionary<string, string> CameraSettingsByType { get; set; }
         public bool? AutosizeImage { get; set; }
 
         #endregion
@@ -185,6 +189,24 @@ namespace VisualMountParking
         public double GetRate(MoveSpeed speed) => speed == MoveSpeed.Fast ? FastRate : SlowRate;
         public string GetSpeedCommand(MoveSpeed speed) => speed == MoveSpeed.Fast ? FastCommand : SlowCommand;
 
+        /// <summary>Last settings entered for the given camera type ("" if none).</summary>
+        public string GetCameraSettingsFor(string cameraName)
+        {
+            if (cameraName != null && CameraSettingsByType != null
+                && CameraSettingsByType.TryGetValue(cameraName, out var value))
+                return value ?? "";
+            return "";
+        }
+
+        public void SetCameraSettingsFor(string cameraName, string settings)
+        {
+            if (cameraName == null)
+                return;
+            if (CameraSettingsByType == null)
+                CameraSettingsByType = new Dictionary<string, string>();
+            CameraSettingsByType[cameraName] = settings ?? "";
+        }
+
         public static Config Load()
         {
             var filename = GetConfigFilename();
@@ -216,6 +238,11 @@ namespace VisualMountParking
                 cfg.ParkPositionTolerance = 1.0;
             if (cfg.CoordinatesTolerance <= 0)
                 cfg.CoordinatesTolerance = 0.5;
+            // Config delle versioni precedenti: c'era solo l'impostazione della camera attiva
+            if (cfg.CameraSettingsByType is null)
+                cfg.CameraSettingsByType = new Dictionary<string, string>();
+            if (!string.IsNullOrEmpty(cfg.CameraName) && !cfg.CameraSettingsByType.ContainsKey(cfg.CameraName))
+                cfg.CameraSettingsByType[cfg.CameraName] = cfg.CameraSettings ?? "";
             if (cfg.AutoParkAR is null)
                 cfg.AutoParkAR = new AutoParkSetting();
             if (cfg.AutoParkDec is null)
