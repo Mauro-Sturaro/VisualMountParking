@@ -64,7 +64,9 @@ namespace VisualMountParking
         private static async Task<Bitmap> LoadWithRetryAsync(ICamera camera)
         {
             Bitmap img = null;
-            for (int i = 0; i < 40; i++) // ~10 secondi di attesa massima
+            // ~20 secondi di attesa massima: una Reolink sullo stream main impiega già 4-5 s
+            // solo per aprire la connessione RTSP.
+            for (int i = 0; i < 80; i++)
             {
                 img?.Dispose();
                 img = await camera.LoadImageAsync();
