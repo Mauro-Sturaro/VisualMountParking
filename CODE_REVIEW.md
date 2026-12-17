@@ -26,7 +26,7 @@ Non ci sono problemi architetturali gravi.
 | 3.1 | Eccezioni non registrate, nessun log persistente | Risolto (c13444e, branch `code-review-followup`) |
 | 3.2 | `AsyncUtil.RunSync` blocca la UI | Risolto (branch `code-review-followup`) |
 | 4 | Codice morto e namespace | Risolto (c2000cb, 06007df) |
-| 4 | `MainForm.cs` troppo grande | **Aperto**, e il file è cresciuto |
+| 4 | `MainForm.cs` troppo grande | Risolto (branch `code-review-followup`) |
 | 5 | Validazione TLS disattivata per tutto il processo | Risolto (06007df): l'eccezione vale solo per la camera |
 
 ---
@@ -122,12 +122,18 @@ sincrono prima del primo `await`. `AsyncUtil.cs` non era più usato ed è stato 
 - **Codice morto** — risolto: `ImageDecorator.cs` e lo `using` inutilizzato in
   `DummyCamera.cs` sono stati rimossi.
 - **Namespace** — risolto: i file in `Markers/` dichiarano `VisualMountParking.Markers`.
-- **`MainForm.cs`** — aperto. È passato da ~580 a ~900 righe: disegno dell'overlay, controllo
-  manuale della montatura (pressione, movimenti a tempo, watchdog), stato della connessione e
-  coordinamento dell'AutoPark. Candidati da separare:
-  - un `OverlayRenderer` (`DrawOverlay`, `DrawMarker`, `DrawStringWithBackground`, sono
-    funzioni di disegno senza stato);
-  - un controller per i movimenti manuali.
+- **`MainForm.cs`** — risolto. Era arrivato a ~900 righe. Ora è diviso in:
+  - `OverlayRenderer.cs`: disegno dell'overlay dei marker (`Draw`, `DrawMarker`,
+    `DrawStringWithBackground`) e calcolo dell'area dell'immagine; classe statica senza stato;
+  - `MainForm.MountControl.cs`: connessione, park, frecce a pressione e a durata con il
+    watchdog, STOP e stato dei pulsanti;
+  - `MainForm.Position.cs`: riquadro con le coordinate della montatura e loro verifica;
+  - `MainForm.cs` (~400 righe): avvio, tema, immagine, Settings, AutoPark e log.
+
+  Il controllo della montatura è una parte della stessa classe (`partial`) e non una classe a
+  sé: usa direttamente molti controlli della finestra, e separarlo avrebbe richiesto di
+  passarglieli tutti senza un vero guadagno. Il codice è stato solo spostato, senza
+  cambiare il comportamento.
 - **Commenti misti italiano/inglese** — restano alcuni casi (`//ToDo evitare la copia` in
   `MainForm`, `// per sicurezza`). Ha senso uniformarli solo se il progetto viene condiviso.
 
@@ -148,4 +154,5 @@ validazione normale.
 
 ## Prossimi passi suggeriti
 
-1. Scomporre `MainForm.cs` (4), insieme al prossimo intervento sulla UI.
+Tutti i punti della revisione sono chiusi. Restano solo i commenti misti italiano/inglese
+(4), da uniformare se il progetto verrà condiviso.
