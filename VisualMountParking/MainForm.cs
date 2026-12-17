@@ -175,7 +175,11 @@ namespace VisualMountParking
             if (picCurrent.Image == null)
                 return;
 
-            if (_ImageToShow == ImageToShow.LiveAllMarkers)
+            // L'overlay segue la vista scelta in "Show": solo in Live tracking, anche mentre si
+            // tiene premuto sull'immagine per vedere il riferimento (confronto con le croci).
+            // Sulle immagini di riferimento scelte in "Show" non ha senso, e All markers ha già
+            // i suoi contorni.
+            if (cmbImageToShow.SelectedIndex != 0)
                 return;
 
             OverlayRenderer.Draw((PictureBox)sender, e.Graphics, _vpDriver.GetZoneMatch(), ShowingOriginal);
