@@ -105,17 +105,42 @@ namespace VisualMountParking
             timerImage.Enabled = true;
         }
 
+        // Immagine live mostrata in picCurrent, creata qui e quindi da rilasciare quando viene
+        // sostituita. Le immagini di riferimento appartengono a config e non vanno rilasciate.
+        private Image _liveImage;
+
         private void _vpDriver_ImageChanged(object sender, ImageChangedEventArgs e)
         {
+            // La copia è necessaria: e.NewImage resta dell'AutoPark, che la analizza su un altro
+            // thread e la rilascia all'acquisizione successiva. Mostrarla direttamente farebbe
+            // fallire il ridisegno ("Object is currently in use elsewhere" o, dopo il rilascio,
+            // "Parameter is not valid").
             if (_ImageToShow == ImageToShow.LiveTracking)
             {
-                picCurrent.Image = (Image)e.NewImage.Clone(); //ToDo evitare la copia
+                ShowLiveImage((Image)e.NewImage.Clone());
             }
             else if (_ImageToShow == ImageToShow.LiveAllMarkers)
             {
-                var newImage = (Bitmap)e.NewImage.Clone();
-                picCurrent.Image = (Image)_markersFinder.ShowAllMarkers(newImage).Clone();
+                // ShowAllMarkers rilascia la copia ricevuta e restituisce un'immagine nuova
+                var copy = (Bitmap)e.NewImage.Clone();
+                ShowLiveImage(_markersFinder.ShowAllMarkers(copy));
             }
+        }
+
+        private void ShowLiveImage(Image image)
+        {
+            var previous = _liveImage;
+            picCurrent.Image = image;
+            _liveImage = image;
+            previous?.Dispose();
+        }
+
+        private void ShowReferenceImage(Image image)
+        {
+            picCurrent.Image = image;
+            // l'immagine live non è più mostrata: va rilasciata ora
+            _liveImage?.Dispose();
+            _liveImage = null;
         }
 
         private async Task RefreshImage()
@@ -207,12 +232,12 @@ namespace VisualMountParking
             if (cmbReferenceImage.SelectedIndex == 0)
             {
                 _ImageToShow = ImageToShow.Reference1;
-                picCurrent.Image = config.ReferenceImage1;
+                ShowReferenceImage(config.ReferenceImage1);
             }
             else
             {
                 _ImageToShow = ImageToShow.Reference2;
-                picCurrent.Image = config.ReferenceImage2;
+                ShowReferenceImage(config.ReferenceImage2);
             }
         }
 
@@ -364,11 +389,11 @@ namespace VisualMountParking
                     break;
                 case 2:
                     _ImageToShow = ImageToShow.Reference1;
-                    picCurrent.Image = config.ReferenceImage1;
+                    ShowReferenceImage(config.ReferenceImage1);
                     break;
                 case 3:
                     _ImageToShow = ImageToShow.Reference2;
-                    picCurrent.Image = config.ReferenceImage2;
+                    ShowReferenceImage(config.ReferenceImage2);
                     break;
             }
         }
