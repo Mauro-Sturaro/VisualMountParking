@@ -23,8 +23,8 @@ Non ci sono problemi architetturali gravi.
 | 1.3 | `ImageRectangle` letto via reflection | **Aperto** |
 | 2.1 | `Mat` non rilasciati in `ArucoDetector` | Risolto (c2000cb) |
 | 2.2 | `HttpClient` creato a ogni chiamata | Risolto (c2000cb) |
-| 3.1 | Eccezioni non registrate, nessun log persistente | Risolto (c13444e, branch `applog-errors`) |
-| 3.2 | `AsyncUtil.RunSync` blocca la UI | Risolto (branch `applog-errors`) |
+| 3.1 | Eccezioni non registrate, nessun log persistente | Risolto (c13444e, branch `code-review-followup`) |
+| 3.2 | `AsyncUtil.RunSync` blocca la UI | Risolto (branch `code-review-followup`) |
 | 4 | Codice morto e namespace | Risolto (c2000cb, 06007df) |
 | 4 | `MainForm.cs` troppo grande | **Aperto**, e il file è cresciuto |
 | 5 | Validazione TLS disattivata per tutto il processo | Risolto (06007df): l'eccezione vale solo per la camera |
@@ -82,7 +82,7 @@ Oggi ci sono:
 - il log dell'AutoPark visibile anche in `LogForm`;
 - per `RtspCamera`, connessioni, errori e riconnessioni scritti in `AppLog`.
 
-Sul branch `applog-errors` sono passati in `AppLog` anche i catch che scrivevano solo in
+Sul branch `code-review-followup` sono passati in `AppLog` anche i catch che scrivevano solo in
 `Debug.WriteLine`:
 - camera URL e file: immagine non caricata, risposta HTTP non riuscita;
 - `AutoPark.ConnectCamera`: camera non inizializzata (passaggio a `DummyCamera`);
