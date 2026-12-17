@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Diagnostics;
 using System.Drawing;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -15,8 +14,8 @@ namespace VisualMountParking.Camera
         // Un solo HttpClient condiviso: l'immagine viene ricaricata periodicamente (polling),
         // un'istanza per chiamata esaurirebbe le porte TCP disponibili nel lungo periodo.
         // La telecamera Reolink in rete locale usa un certificato self-signed: il bypass della
-        // validazione è scoped a questo HttpClient (unico usato per parlare con la camera),
-        // non a livello di processo come con ServicePointManager.
+        // validazione vale solo per questo HttpClient (usato solo per la camera), non per
+        // tutto il processo come farebbe ServicePointManager.
         private static readonly HttpClient _httpClient = CreateHttpClient();
 
         private static HttpClient CreateHttpClient()
@@ -25,8 +24,8 @@ namespace VisualMountParking.Camera
             {
                 ServerCertificateCustomValidationCallback = (message, cert, chain, sslPolicyErrors) => true
             });
-            // Il default di HttpClient è 100 s: con una camera bloccata AutoPark restava fermo
-            // per quasi due minuti su una singola acquisizione.
+            // Il default di HttpClient è 100 s: con una camera bloccata l'AutoPark resterebbe
+            // fermo per quasi due minuti su una singola acquisizione.
             client.Timeout = TimeSpan.FromSeconds(10);
             // Ogni snapshot deve essere nuovo, mai una copia in cache
             client.DefaultRequestHeaders.CacheControl = new CacheControlHeaderValue { NoCache = true };
@@ -34,6 +33,7 @@ namespace VisualMountParking.Camera
         }
 
         string _URL;
+        private readonly LogOnChange _log = new LogOnChange("Camera URL");
 
         public void Initialize(string settings)
         {
@@ -48,12 +48,13 @@ namespace VisualMountParking.Camera
                 {
                     if (!response.IsSuccessStatusCode)
                     {
-                        Debug.WriteLine($"UrlCamera.LoadImageAsync: HTTP {(int)response.StatusCode} {response.ReasonPhrase} for '{WebUtils.MaskSecrets(_URL)}'");
+                        _log.Failure($"HTTP {(int)response.StatusCode} {response.ReasonPhrase} da '{WebUtils.MaskSecrets(_URL)}'");
                         return Resources.error;
                     }
                     using (var stream = await response.Content.ReadAsStreamAsync())
                     using (var image = Image.FromStream(stream))
                     {
+                        _log.Success();
                         if (image is Bitmap bmp)
                             return (Bitmap)bmp.Clone();
                         return new Bitmap(image);
@@ -62,7 +63,7 @@ namespace VisualMountParking.Camera
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"UrlCamera.LoadImageAsync failed for '{WebUtils.MaskSecrets(_URL)}': {ex.GetType().Name}: {ex.Message}");
+                _log.Failure($"immagine non caricata da '{WebUtils.MaskSecrets(_URL)}': {ex.GetType().Name}: {ex.Message}");
                 return Resources.error;
             }
         }

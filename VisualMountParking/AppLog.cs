@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 
@@ -62,5 +63,46 @@ namespace VisualMountParking
                 Debug.WriteLine($"AppLog cleanup failed: {ex.Message}");
             }
         }
+    }
+
+    /// <summary>
+    /// Per gli errori di operazioni ripetute in polling (immagine ogni 250 ms, stato della
+    /// montatura ogni 500 ms): scrive nel log solo quando l'errore compare o cambia, e quando
+    /// l'operazione torna a funzionare, così il log resta leggibile durante una notte intera.
+    /// La chiave distingue più operazioni della stessa sorgente (es. le singole proprietà).
+    /// </summary>
+    internal sealed class LogOnChange
+    {
+        private readonly string _source;
+        private readonly object _lock = new object();
+        private readonly Dictionary<string, string> _lastError = new Dictionary<string, string>();
+
+        public LogOnChange(string source)
+        {
+            _source = source;
+        }
+
+        public void Failure(string message, string key = "")
+        {
+            lock (_lock)
+            {
+                if (_lastError.TryGetValue(key, out var last) && last == message)
+                    return;
+                _lastError[key] = message;
+            }
+            AppLog.Warning($"{Prefix(key)}{message}");
+        }
+
+        public void Success(string key = "")
+        {
+            lock (_lock)
+            {
+                if (!_lastError.Remove(key))
+                    return;
+            }
+            AppLog.Info($"{Prefix(key)}di nuovo OK");
+        }
+
+        private string Prefix(string key) => string.IsNullOrEmpty(key) ? $"{_source}: " : $"{_source} {key}: ";
     }
 }

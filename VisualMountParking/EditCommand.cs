@@ -46,32 +46,52 @@ namespace VisualMountParking
 			Close();
 		}
 
-		private void btTest_Click(object sender, EventArgs e)
+		private async void btTest_Click(object sender, EventArgs e)
 		{
 			var cmd = new CommandUri();
 			FillCommand(cmd);
 
+			// Il dispositivo può essere lento o non rispondere: la finestra deve restare
+			// reattiva, quindi niente attesa sincrona sul thread dell'interfaccia.
+			btTest.Enabled = false;
+			UseWaitCursor = true;
 			try
 			{
 				var ut = new WebUtils();
-				var result = AsyncUtil.RunSync(() => ut.RunCommandURIAsync(cmd));
-				 
-				if (result.IsSuccessStatusCode)
+				using (var result = await ut.RunCommandURIAsync(cmd))
 				{
-					var resp = AsyncUtil.RunSync(() => result.Content.ReadAsStringAsync());
-					if(resp.Length> 1000)
-						resp = resp.Substring(0, 1000);
-					MessageBox.Show( resp, "Command Result", MessageBoxButtons.OK, MessageBoxIcon.Information);
- 
-				} else
-				{
-					MessageBox.Show( $"Return code={result.StatusCode}", "Command Result", MessageBoxButtons.OK, MessageBoxIcon.Exclamation);
+					if (result.IsSuccessStatusCode)
+					{
+						var resp = await result.Content.ReadAsStringAsync();
+						if (resp.Length > 1000)
+							resp = resp.Substring(0, 1000);
+						ShowResult(resp, "Command Result", MessageBoxIcon.Information);
+					}
+					else
+					{
+						ShowResult($"Return code={result.StatusCode}", "Command Result", MessageBoxIcon.Exclamation);
+					}
 				}
 			}
 			catch (Exception ex)
 			{
-				MessageBox.Show(ex.Message, ex.GetType().Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
+				ShowResult(ex.Message, ex.GetType().Name, MessageBoxIcon.Error);
 			}
+			finally
+			{
+				if (!IsDisposed)
+				{
+					UseWaitCursor = false;
+					btTest.Enabled = true;
+				}
+			}
+		}
+
+		private void ShowResult(string text, string caption, MessageBoxIcon icon)
+		{
+			// la finestra può essere stata chiusa durante l'attesa
+			if (!IsDisposed)
+				MessageBox.Show(this, text, caption, MessageBoxButtons.OK, icon);
 		}
 
 		private void FillCommand(CommandUri cmd)

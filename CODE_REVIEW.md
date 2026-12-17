@@ -1,143 +1,158 @@
 # Code Review — VisualMountParking
 
-Data: luglio 2026
-Ambito: revisione del codice C# esistente (.NET Framework 4.8, WinForms, ASCOM, Emgu.CV/ArUco)
+Prima revisione: luglio 2026 (patch c2000cb, follow-up 06007df)
+Ultimo aggiornamento dello stato: 17 dicembre 2026 (master fa16133)
+Ambito: codice C# (.NET Framework 4.8, WinForms, ASCOM, Emgu.CV/ArUco)
 
 ## Panoramica
 
-Il progetto è ben strutturato per essere nato come tool personale: separazione chiara tra
-sorgente immagine (`Camera/`, con interfaccia `ICamera` e factory), riconoscimento marker
-(`Markers/`, ArUco via Emgu.CV) e logica di parcheggio automatico (`AutoPark.cs`), con la UI
-in `MainForm`/`SettingsForm`. Non ci sono problemi architetturali gravi. I punti sotto sono
-elencati per severità.
+Il progetto ha una separazione chiara tra:
+- la sorgente immagine (`Camera/`, con l'interfaccia `ICamera` e una factory);
+- il riconoscimento dei marker (`Markers/`, ArUco via Emgu.CV);
+- la logica di parcheggio automatico (`AutoPark.cs`) e la verifica del park (`ParkCheck.cs`);
+- la UI (`MainForm`/`SettingsForm`).
+
+Non ci sono problemi architetturali gravi.
+
+## Stato in sintesi
+
+| # | Punto | Stato |
+|---|-------|-------|
+| 1.1 | Formula di convergenza dell'AutoPark | Risolto (f35a80c) |
+| 1.2 | `PositionTolerance` decimal/double | Risolto (06007df) |
+| 1.3 | `ImageRectangle` letto via reflection | Risolto (branch `code-review-followup`) |
+| 2.1 | `Mat` non rilasciati in `ArucoDetector` | Risolto (c2000cb) |
+| 2.2 | `HttpClient` creato a ogni chiamata | Risolto (c2000cb) |
+| 3.1 | Eccezioni non registrate, nessun log persistente | Risolto (c13444e, branch `code-review-followup`) |
+| 3.2 | `AsyncUtil.RunSync` blocca la UI | Risolto (branch `code-review-followup`) |
+| 4 | Codice morto e namespace | Risolto (c2000cb, 06007df) |
+| 4 | `MainForm.cs` troppo grande | Risolto (branch `code-review-followup`) |
+| 5 | Validazione TLS disattivata per tutto il processo | Risolto (06007df): l'eccezione vale solo per la camera |
 
 ---
 
 ## 1. Bug e correttezza
 
-### 1.1 Formula del punto di minima distanza — DA VERIFICARE (`AutoPark.MinimizeDistance`)
-```csharp
-var m = (Ay - By) / (Ax - Bx);
-var q = Ay - m * Ax;
-var Cx = -q / (2 * m);
-```
-Il commento dice: trovare il punto della retta per A e B più vicino all'origine, come
-intersezione con la perpendicolare passante per l'origine. Per una retta `y = m·x + q`,
-il punto più vicino all'origine è dato da `x = -m·q / (1 + m²)`, non da `-q / (2·m)`.
-La formula attuale sembra un'approssimazione non corretta (funziona "per caso" solo in
-casi particolari, es. m grande). Probabilmente il sistema funziona comunque perché il ciclo
-`while` in `SlewOneAxis` corregge iterativamente l'errore ad ogni passo (retroazione), ma la
-convergenza rischia di essere più lenta/instabile del necessario, specialmente su reti/mount lenti.
-**Non l'ho toccata nella patch**: è il cuore dell'algoritmo di puntamento e va validata con la
-tua strumentazione reale prima di cambiarla. Se vuoi, nel prossimo step possiamo derivare la
-formula corretta e testarla in simulazione (c'è già `DummyCamera` per i test senza hardware).
+### 1.1 Formula di convergenza dell'AutoPark — RISOLTO
+La vecchia `MinimizeDistance` usava `Cx = -q / (2·m)` per trovare il punto più vicino
+all'origine sulla retta per A e B. La formula era sbagliata e divideva per zero quando non
+c'era spostamento sull'asse x.
 
-Bug minore collegato: se `Ax == Bx` (nessuno spostamento sull'asse x) il codice logga un
-messaggio ma poi continua e calcola comunque `m = (Ay-By)/0`, generando `Infinity`/`NaN`. C'è
-un controllo di sicurezza (`IsValidNonZero`) più a monte in `SlewOneAxis`, ma dentro
-`MinimizeDistance` stesso il valore `NaN` può propagarsi in `nextMove` prima di essere scartato.
+Il metodo è stato eliminato (f35a80c). `SlewOneAxis` ora calcola la frazione del movimento con
+la proiezione `f = -(B·d)/|d|²`, che vale per qualsiasi orientamento della traiettoria.
 
-### 1.2 `PositionTolerance` è `decimal` ma confrontato con `double`
-In `Config.cs` è `decimal`, in `AutoPark.CheckPosition` viene castato a `double`. Funziona,
-ma è un'inconsistenza di tipo senza motivo (probabilmente `decimal` è rimasto solo perché
-comodo per il `NumericUpDown` in `SettingsForm`). Consiglio: tenerlo `double` e gestire la
-conversione solo nella UI.
+Sono stati aggiunti anche:
+- limiti di sicurezza: numero massimo di mosse per asse, tempo massimo, controllo di
+  divergenza e di stallo (`AutoParkException`);
+- un'attesa di assestamento dopo ogni mossa;
+- nuovi tentativi quando i marker non vengono riconosciuti (`MarkerRecognitionAttempts`).
 
-### 1.3 `MainForm.chkImageSize_CheckedChanged` referenzia `PictureBoxSizeMode.Normal` via reflection altrove
-In `GetStretch` si legge `ImageRectangle` via reflection su una proprietà `internal` di
-`PictureBox` — è un modo fragile per calcolare l'area di disegno reale in modalità `Zoom`, e
-può rompersi con future versioni del framework. Non è un bug oggi, ma è un rischio silenzioso.
-Esiste un modo standard per calcolare il rettangolo (calcolo manuale con aspect ratio) che
-elimina la dipendenza da API interne.
+### 1.2 `PositionTolerance` decimal/double — RISOLTO
+Ora è `double` in `Config`; la conversione in `decimal` avviene solo per i `NumericUpDown`
+in `SettingsForm`.
+
+### 1.3 `ImageRectangle` letto via reflection — RISOLTO
+`MainForm.GetStretch` leggeva la proprietà `internal` `PictureBox.ImageRectangle` via
+reflection per sapere dove viene disegnata l'immagine in modalità `Zoom`, e quindi dipendeva
+da un'API interna del framework.
+
+Ora il rettangolo viene calcolato da `MainForm.GetZoomImageRectangle`: l'immagine è scalata
+per stare tutta nel controllo, mantenendo le proporzioni, e centrata. Il calcolo usa gli
+stessi arrotondamenti di WinForms; il confronto con la proprietà interna su 2800
+combinazioni di dimensioni di immagine e controllo non ha mostrato differenze.
 
 ---
 
 ## 2. Gestione risorse (memory leak)
 
-### 2.1 `Mat` non rilasciati in `ArucoDetector` — **incluso nella patch**
-`FindMarkers` e `AnalyzeFrame`/`DrawMarkers` creano un `Mat frame = image24.ToMat()` che non
-viene mai disposto (`Mat` avvolge memoria unmanaged OpenCV). Dato che `FindMarkers` viene
-chiamato ad ogni tick del timer immagine (ogni pochi secondi, potenzialmente per ore durante
-una sessione), è una perdita di memoria lenta ma continua — il tipo di bug che si manifesta
-solo dopo ore di utilizzo, cioè esattamente lo scenario di un osservatorio remoto lasciato
-acceso tutta la notte. Corretto con `using`.
+### 2.1 `Mat` non rilasciati in `ArucoDetector` — RISOLTO
+`image24.ToMat()` e le righe di `rvecs`/`tvecs` sono avvolti in `using`. Senza `using`, la
+memoria non gestita di OpenCV si perdeva a ogni analisi, e l'app resta accesa tutta la notte.
 
-### 2.2 `HttpClient` istanziato ad ogni chiamata — **incluso nella patch**
-In `WebUtils.RunCommandURIAsync` e `Camera/UrlCamera.LoadImageAsync` viene creato un nuovo
-`HttpClient` ad ogni chiamata. È un anti-pattern noto: ogni istanza tiene aperto un socket
-finché non interviene la garbage collection, e sotto uso ripetuto (polling dell'immagine ogni
-pochi secondi) si rischia l'esaurimento delle porte disponibili (`SocketException`) dopo ore
-di funzionamento continuo. Ho centralizzato un `HttpClient` statico condiviso.
+### 2.2 `HttpClient` creato a ogni chiamata — RISOLTO
+`WebUtils` e `UrlCamera` usano ciascuno un `HttpClient` statico condiviso. `UrlCamera` usa un
+timeout di 10 s (il default è 100 s) e disattiva la cache.
 
 ---
 
-## 3. Robustezza / gestione errori
+## 3. Robustezza e gestione degli errori
 
-### 3.1 Eccezioni inghiottite silenziosamente
-`FileCamera.LoadImageAsync`, `UrlCamera.LoadImageAsync` e `AutoPark.ConnectCamera` catturano
-`Exception` e restituiscono un'immagine di errore o passano a `DummyCamera`, senza loggare
-nulla. In un sistema che gira incustodito su un osservatorio remoto, questo significa che se
-la webcam smette di rispondere alle 3 di notte, l'unico segnale è un'iconcina di errore
-nell'interfaccia — nessuna traccia in un log per capire cosa sia successo dopo. Ho aggiunto
-`Debug.WriteLine` nei punti che erano completamente silenziosi (minimo invasivo); una vera
-soluzione strutturata (file di log persistente, non solo la finestra `LogForm` in-memory)
-è un buon candidato per la fase "nuove funzionalità".
+### 3.1 Eccezioni non registrate — RISOLTO
+Oggi ci sono:
+- `AppLog`, un log persistente su file con pulizia dei file vecchi;
+- un gestore globale delle eccezioni;
+- il log dell'AutoPark visibile anche in `LogForm`;
+- per `RtspCamera`, connessioni, errori e riconnessioni scritti in `AppLog`.
 
-### 3.2 `AsyncUtil.RunSync` blocca il thread UI
-Usato in `SettingsForm.btPreview_Click` e `EditCommand.btTest_Click` per chiamare codice
-async da un click handler sincrono. Evita il classico deadlock (usa `TaskScheduler.Default`
-esplicitamente), quindi funzionalmente è corretto, ma blocca comunque il thread UI per tutta
-la durata della richiesta di rete — l'app "si blocca" (non risponde, niente ridisegno) se la
-telecamera è lenta a rispondere. Sarebbe meglio rendere questi handler `async void` e usare
-`await` direttamente, con un cursore di attesa. Non l'ho cambiato nella patch perché tocca il
-comportamento della UI — meglio discuterne nella fase di rinnovamento interfaccia.
+Sul branch `code-review-followup` sono passati in `AppLog` anche i catch che scrivevano solo in
+`Debug.WriteLine`:
+- camera URL e file: immagine non caricata, risposta HTTP non riuscita;
+- `AutoPark.ConnectCamera`: camera non inizializzata (passaggio a `DummyCamera`);
+- montatura: errori del driver nelle letture in polling (`Connected`, stato, singole
+  proprietà di posizione e sito), comandi di stop falliti, tracking non disattivato,
+  secondo `AbortSlew` dopo lo stop, inizio e fine del park;
+- comandi della luce: esito, errore HTTP o eccezione (prima non veniva controllato nemmeno
+  il codice di risposta);
+- chiusura dell'app: stop o disconnessione della montatura falliti.
+
+Per le operazioni in polling (immagine ogni 250 ms, stato della montatura ogni 500 ms) la
+classe `LogOnChange` scrive un errore solo quando compare o cambia, e poi una riga
+"di nuovo OK" quando l'operazione torna a funzionare. Così il log resta leggibile anche
+con la camera spenta per tutta la notte o con un driver che non implementa una proprietà.
+
+Restano fuori `Console.WriteLine` in `ArucoDetector.Detect3DPositions`, codice non usato, e
+i `catch { }` attorno a `StopAnyMovement` nei percorsi di errore, che registra già da sé
+ogni comando fallito.
+
+### 3.2 `AsyncUtil.RunSync` blocca la UI — RISOLTO
+`RunSync` bloccava il thread dell'interfaccia in due punti:
+- `SettingsForm.btPreview_Click`, l'anteprima della camera: fino a ~20 s con RTSP;
+- `EditCommand.btTest_Click`, il test del comando URL: fino a 100 s se il dispositivo non
+  risponde.
+
+Ora i due handler sono `async void` e usano `await`. Durante l'attesa il pulsante è
+disabilitato e c'è il cursore di attesa; se la finestra viene chiusa nel frattempo, il
+risultato viene scartato. L'anteprima gira con `Task.Run`, perché alcune camere fanno lavoro
+sincrono prima del primo `await`. `AsyncUtil.cs` non era più usato ed è stato rimosso.
 
 ---
 
-## 4. Qualità del codice / manutenibilità
+## 4. Qualità del codice e manutenibilità
 
-- **`ImageDecorator.cs`**: classe vuota, mai usata — rimossa nella patch.
-- **`DummyCamera.cs`**: contiene uno `using static System.Windows.Forms.VisualStyles.VisualStyleElement.TaskbarClock;` completamente inutilizzato (probabile autocomplete IDE sbagliato) — rimosso.
-- **`MarkerPoint.cs` e `ZoneMatch.cs`** vivono nella cartella `Markers/` ma dichiarano
-  `namespace VisualMountParking` invece di `VisualMountParking.Markers` — inconsistenza minore,
-  non bloccante (non l'ho toccata nella patch per non rischiare conflitti di refactor senza
-  la tua supervisione, ma è un fix meccanico a basso rischio se vuoi che lo includa dopo).
-- **`MainForm.cs`** ha ~580 righe con logica di disegno overlay, gestione bottoni di
-  movimento, e coordinamento del driver tutta insieme. Non è un problema di correttezza, ma
-  quando arriveremo al rinnovamento UI vale la pena scomporlo (es. un `OverlayRenderer`
-  separato per `DrawOverlay`/`DrawMarker`/`DrawStringWithBackground`, che sono pure funzioni
-  di disegno senza stato).
-- Alcuni commenti/log restano in italiano misto a inglese (`//ToDo evitare la copia`,
-  `// per sicurezza`) — non è un problema per un progetto personale, lo segnalo solo se in
-  futuro pensi di renderlo open source o condividerlo con altri astrofili anglofoni.
+- **Codice morto** — risolto: `ImageDecorator.cs` e lo `using` inutilizzato in
+  `DummyCamera.cs` sono stati rimossi.
+- **Namespace** — risolto: i file in `Markers/` dichiarano `VisualMountParking.Markers`.
+- **`MainForm.cs`** — risolto. Era arrivato a ~900 righe. Ora è diviso in:
+  - `OverlayRenderer.cs`: disegno dell'overlay dei marker (`Draw`, `DrawMarker`,
+    `DrawStringWithBackground`) e calcolo dell'area dell'immagine; classe statica senza stato;
+  - `MainForm.MountControl.cs`: connessione, park, frecce a pressione e a durata con il
+    watchdog, STOP e stato dei pulsanti;
+  - `MainForm.Position.cs`: riquadro con le coordinate della montatura e loro verifica;
+  - `MainForm.cs` (~400 righe): avvio, tema, immagine, Settings, AutoPark e log.
+
+  Il controllo della montatura è una parte della stessa classe (`partial`) e non una classe a
+  sé: usa direttamente molti controlli della finestra, e separarlo avrebbe richiesto di
+  passarglieli tutti senza un vero guadagno. Il codice è stato solo spostato, senza
+  cambiare il comportamento.
+- **Commenti misti italiano/inglese** — restano alcuni casi (`//ToDo evitare la copia` in
+  `MainForm`, `// per sicurezza`). Ha senso uniformarli solo se il progetto viene condiviso.
 
 ---
 
 ## 5. Sicurezza
 
-- `Program.cs` disabilita globalmente la validazione del certificato TLS
-  (`ServicePointManager.ServerCertificateValidationCallback += (...) => true;`) per tutta
-  l'applicazione, con la motivazione (in commento) che la telecamera Reolink in rete locale
-  usa un certificato self-signed. È una scelta ragionevole per un dispositivo su LAN privata,
-  ma **disabilita la validazione per qualsiasi connessione HTTPS fatta dall'app**, comprese
-  eventuali chiamate future a servizi esterni. Se in futuro aggiungi funzionalità che parlano
-  con internet (notifiche, aggiornamenti, cloud storage...), meglio limitare l'eccezione al
-  solo host della camera invece che a livello globale.
+### Validazione TLS — RISOLTO
+Prima il bypass della validazione del certificato valeva per tutto il processo, tramite
+`ServicePointManager.ServerCertificateValidationCallback` in `Program.cs`. Ora è impostato
+solo sugli `HttpClientHandler` di `UrlCamera` e `WebUtils`: sono le connessioni verso la
+camera e i dispositivi in rete locale, che usano certificati self-signed.
+
+Se in futuro l'app parlerà con servizi su internet, va usato un `HttpClient` separato con la
+validazione normale.
 
 ---
 
-## Cosa è incluso nella patch allegata
+## Prossimi passi suggeriti
 
-Ho applicato solo le modifiche a **rischio pressoché nullo** e comportamento equivalente
-(nessun cambio di logica di puntamento o di UI):
-
-1. Fix memory leak: `using` sui `Mat` in `ArucoDetector`
-2. `HttpClient` condiviso invece di uno nuovo per chiamata (`WebUtils`, `UrlCamera`)
-3. Log minimi (`Debug.WriteLine`) nei catch che erano completamente silenziosi
-4. Rimozione codice morto: `ImageDecorator.cs`, using inutilizzato in `DummyCamera.cs`
-
-**Non incluso** (richiede una tua decisione o test con l'hardware reale):
-- La formula geometrica in `MinimizeDistance` (punto 1.1)
-- `AsyncUtil.RunSync` che blocca la UI (punto 3.1) — meglio risolverlo insieme al rinnovamento interfaccia
-- Rinomina namespace `MarkerPoint`/`ZoneMatch`
-- Logging persistente su file
+Tutti i punti della revisione sono chiusi. Restano solo i commenti misti italiano/inglese
+(4), da uniformare se il progetto verrà condiviso.

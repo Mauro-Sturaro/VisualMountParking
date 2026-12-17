@@ -91,7 +91,7 @@ namespace VisualMountParking
         // Attesa dopo ogni movimento di AutoPark prima di acquisire l'immagine (secondi)
         public double SettleSeconds { get; set; }
         // Tempo massimo complessivo di movimento per una procedura AutoPark (secondi);
-        // 0 = automatico (5 volte la somma dei tempi di movimento veloce RA + DEC)
+        // 0 = automatico (5 volte la somma delle durate della prima mossa RA e Dec)
         public double MaxAutoParkMoveSeconds { get; set; }
         #endregion
 
@@ -159,9 +159,11 @@ namespace VisualMountParking
                 return null;
         }
 
-        // Dalle impostazioni precedenti (velocità RA/Dec, tempi, moltiplicatori ">>") alle
-        // velocità Slow/Fast. Prima i pulsanti singoli usavano velocità e tempo RA/Dec, quelli
-        // doppi li moltiplicavano; l'AutoPark usava la velocità singola e il tempo doppio.
+        // Converte le impostazioni dei file di configurazione delle versioni precedenti
+        // (velocità RA/Dec, tempi, moltiplicatori ">>") nelle velocità Slow/Fast, in modo che
+        // pulsanti e AutoPark si muovano come con quelle impostazioni: i pulsanti singoli
+        // usavano velocità e tempo RA/Dec, quelli doppi li moltiplicavano, l'AutoPark usava
+        // la velocità singola e il tempo doppio.
         private static void MigrateSpeedSettings(Config cfg)
         {
             var oldRate = cfg.MoveRaRate != 0 ? Math.Abs(cfg.MoveRaRate) : 1;
@@ -224,9 +226,6 @@ namespace VisualMountParking
                 cfg.PositionTolerance = 3;
             }
 
-            //
-            // adjust some value
-            //
             MigrateSpeedSettings(cfg);
             if (cfg.SettleSeconds <= 0)
                 cfg.SettleSeconds = 0.5;

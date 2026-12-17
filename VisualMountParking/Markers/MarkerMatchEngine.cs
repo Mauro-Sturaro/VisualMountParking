@@ -19,7 +19,7 @@ namespace VisualMountParking.Markers
         }
 
         /// <summary>
-        /// Call when same basic settin changes, like: reference image, aruco usage, zone definitions 
+        /// Call when some basic setting changes, like: reference image, aruco usage, zone definitions 
         /// </summary>
         public void Initialize(Bitmap refImage)
         {

@@ -1,5 +1,4 @@
-﻿//using Accord.Controls;
-using ASCOM.DriverAccess;
+﻿using ASCOM.DriverAccess;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -33,57 +32,100 @@ namespace VisualMountParking
 
         public Config Config { get; internal set; }
 
-        private void btPreview_Click(object sender, EventArgs e)
+        private async void btPreview_Click(object sender, EventArgs e)
         {
+            // L'attesa della camera può durare fino a ~20 s (RTSP): la finestra deve restare
+            // reattiva, quindi niente attesa sincrona sul thread dell'interfaccia.
+            btPreview.Enabled = false;
+            btSetAsReference1.Enabled = false;
+            btSetAsReference2.Enabled = false;
+            UseWaitCursor = true;
             try
             {
                 using (var camera = CameraFactory.Instance.GetCamera(Config.CameraName))
                 {
                     camera.Initialize(Config.CameraSettings);
 
-                    var img = AsyncUtil.RunSync(() => LoadWithRetryAsync(camera));
-                    if (img != null)
-                    {
-                        picPreview.Image = img;
-                        btSetAsReference1.Enabled = true;
-                        btSetAsReference2.Enabled = true;
-                        lbl_ImgSize.Text = $"size= {img.Width} x {img.Height}";
-                    }
+                    // Le immagini intermedie ("connessione in corso" con stato ed errori) vengono
+                    // mostrate mentre si aspetta il primo fotogramma vero.
+                    var progress = new Progress<Bitmap>(ShowPreviewImage);
+                    // Task.Run: alcune camere fanno lavoro sincrono (apertura del dispositivo,
+                    // lettura del file) prima del primo await.
+                    var result = await Task.Run(() => LoadWithRetryAsync(camera, progress));
+                    if (result.Image == null)
+                        return;
+                    ShowPreviewImage(result.Image);
+                    if (IsDisposed)
+                        return;
+                    // Mai usare come riferimento un'immagine di stato o di errore
+                    btSetAsReference1.Enabled = result.IsRealFrame;
+                    btSetAsReference2.Enabled = result.IsRealFrame;
+                    lbl_ImgSize.Text = result.IsRealFrame
+                        ? $"size= {result.Image.Width} x {result.Image.Height}"
+                        : "no image from the camera";
                 }
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message, ex.GetType().Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (!IsDisposed)
+                    MessageBox.Show(this, ex.Message, ex.GetType().Name, MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+            finally
+            {
+                if (!IsDisposed)
+                {
+                    UseWaitCursor = false;
+                    btPreview.Enabled = true;
+                }
+            }
+        }
 
+        // Mostra un'immagine nell'anteprima e rilascia quella precedente. Se la finestra è già
+        // stata chiusa (le immagini intermedie arrivano in modo asincrono) la scarta.
+        private void ShowPreviewImage(Bitmap image)
+        {
+            if (IsDisposed)
+            {
+                image.Dispose();
+                return;
+            }
+            var old = picPreview.Image;
+            picPreview.Image = image;
+            if (old != null && !ReferenceEquals(old, image))
+                old.Dispose();
+        }
+
+        private struct PreviewResult
+        {
+            public Bitmap Image;
+            public bool IsRealFrame;
         }
 
         // Alcune camere (es. RTSP) si connettono in background e restituiscono subito un
         // placeholder "in corso": qui aspettiamo un frame vero, altrimenti la Preview (che usa
-        // una camera usa-e-getta) mostrerebbe sempre e solo il placeholder.
-        private static async Task<Bitmap> LoadWithRetryAsync(ICamera camera)
+        // una camera usa-e-getta) mostrerebbe sempre e solo il placeholder. I placeholder
+        // vengono passati a progress, che ne diventa proprietario.
+        private static async Task<PreviewResult> LoadWithRetryAsync(ICamera camera, IProgress<Bitmap> progress)
         {
-            Bitmap img = null;
             // ~20 secondi di attesa massima: una Reolink sullo stream main impiega già 4-5 s
             // solo per aprire la connessione RTSP.
-            for (int i = 0; i < 80; i++)
+            for (int i = 0; ; i++)
             {
-                img?.Dispose();
-                img = await camera.LoadImageAsync();
+                var img = await camera.LoadImageAsync();
                 if (!(camera is RtspCamera rtsp) || rtsp.IsReady)
-                    break;
+                    return new PreviewResult { Image = img, IsRealFrame = true };
+                if (i >= 79)
+                    // ultimo stato: resta visibile per capire perché non si è collegata
+                    return new PreviewResult { Image = img, IsRealFrame = false };
+                progress.Report(img);
                 await Task.Delay(250);
             }
-            return img;
         }
 
         private void btSave_Click(object sender, EventArgs e)
         {
             CopyFormToConfig();
-
-            //DialogResult = DialogResult.OK;
             Config.Save();
-            //this.Close();
         }
 
 
@@ -284,17 +326,6 @@ namespace VisualMountParking
             Config.CameraName = newType;
             Config.CameraSettings = Config.GetCameraSettingsFor(newType);
             txtSource.Text = Config.CameraSettings;
-            //switch (Config.SourceType)
-            //{
-            //    case ImageSourceType.File:
-            //        lblSource.Text = "Path:";
-            //        txtSource.AutoCompleteSource = AutoCompleteSource.FileSystem;
-            //        break;
-            //    case ImageSourceType.URL:
-            //        lblSource.Text = "URL:";
-            //        txtSource.AutoCompleteSource = AutoCompleteSource.HistoryList;
-            //        break;
-            //}
         }
 
         private void btLightOn_Click(object sender, EventArgs e)
@@ -347,7 +378,6 @@ namespace VisualMountParking
 
         private void SettingsForm_FormClosing(object sender, FormClosingEventArgs e)
         {
-            //StoreMoveSettings();
         }
 
         private void btSetAsReference_Click(object sender, EventArgs e)

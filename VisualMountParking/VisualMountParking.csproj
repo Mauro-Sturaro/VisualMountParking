@@ -56,7 +56,6 @@
     <Compile Include="ImageChangedEventArgs.cs" />
     <Compile Include="Markers\ArucoDetector.cs" />
     <Compile Include="AppLog.cs" />
-    <Compile Include="AsyncUtil.cs" />
     <Compile Include="AutoParkSetting.cs" />
     <Compile Include="Camera\CameraFactory.cs" />
     <Compile Include="Camera\DummyCamera.cs" />
@@ -81,6 +80,14 @@
     <Compile Include="MainForm.cs">
       <SubType>Form</SubType>
     </Compile>
+    <Compile Include="MainForm.MountControl.cs">
+      <DependentUpon>MainForm.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="MainForm.Position.cs">
+      <DependentUpon>MainForm.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="MainForm.Designer.cs">
       <DependentUpon>MainForm.cs</DependentUpon>
     </Compile>
@@ -88,6 +95,7 @@
     <Compile Include="Markers\ArucoFind.cs" />
     <Compile Include="Markers\ArucoUtilities.cs" />
     <Compile Include="MyTelescope.cs" />
+    <Compile Include="OverlayRenderer.cs" />
     <Compile Include="ParkCheck.cs" />
     <Compile Include="AutoPark.cs" />
     <Compile Include="WebUtils.cs" />

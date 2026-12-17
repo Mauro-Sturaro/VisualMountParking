@@ -42,7 +42,7 @@ namespace VisualMountParking
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"ConnectCamera failed for '{config.CameraName}': {ex}");
+                AppLog.Error($"Camera '{config.CameraName}' non inizializzata, nessuna immagine disponibile", ex);
                 _Camera = CameraFactory.Instance.GetCamera("None");
             }
         }
@@ -58,14 +58,14 @@ namespace VisualMountParking
             logger($"[{DateTime.Now:HH:mm:ss}] {message}\r\n");
         }
 
-        /// <summary>
-        /// Get Marker position relative to target
-        /// </summary>
         // Con poca luce o fuoco imperfetto il riconoscimento ArUco può fallire su singoli
         // fotogrammi. Le misure si fanno a montatura ferma, quindi riprovare è sicuro.
         private int MeasureAttempts => Math.Max(1, _Config.MarkerRecognitionAttempts);
         private const int MeasureRetryDelayMs = 300;
 
+        /// <summary>
+        /// Get Marker position relative to target
+        /// </summary>
         private async Task<(double, double)> GetMarkerRelativePositionAsync(int markerId, CancellationToken cancellationToken)
         {
             ZoneMatch zone = null;
@@ -85,13 +85,11 @@ namespace VisualMountParking
             var y = zone.Target.Y - zone.Source.Y;
             (double, double) res = (x, y);
             return res;
-            //var distance = Math.Sqrt(Math.Pow(zone.Target.X - zone.Source.X, 2) + Math.Pow(zone.Target.Y - zone.Source.Y, 2));
-            //return distance;
         }
 
         // Una sola acquisizione+analisi alla volta: timer dell'immagine, movimenti manuali e
         // AutoPark chiamano tutti UpdateImageAndPosition; senza serializzazione una chiamata
-        // poteva fare Dispose() di CurrentImage mentre un'altra la stava ancora analizzando.
+        // potrebbe fare Dispose() di CurrentImage mentre un'altra la sta ancora analizzando.
         private readonly SemaphoreSlim _acquireLock = new SemaphoreSlim(1, 1);
 
         public async Task UpdateImageAndPosition()
@@ -121,10 +119,6 @@ namespace VisualMountParking
                 eh(this, new ImageChangedEventArgs { NewImage = image });
             previousImage?.Dispose();
             CurrentImage = image;
-
-            ////-- per debug
-            //CurrentImage = _PatternVerifier.GetDetectionImage();
-            ////
 
             return true;
         }
@@ -167,8 +161,7 @@ namespace VisualMountParking
 
         internal IList<ZoneMatch> GetZoneMatch(bool all = true)
         {
-            // Copia: la lista dell'engine non va modificata (prima qui si aggiungevano voci
-            // fittizie con Target == null alla lista usata anche da AutoPark).
+            // Copia: la lista dell'engine è usata anche dall'AutoPark e non va modificata.
             var matchList = new List<ZoneMatch>(_MarkerMatch.MatchList);
             if (all)
                 foreach (var zone in GetReferenceZone())
