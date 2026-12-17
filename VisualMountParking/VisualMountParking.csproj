@@ -56,7 +56,6 @@
     <Compile Include="ImageChangedEventArgs.cs" />
     <Compile Include="Markers\ArucoDetector.cs" />
     <Compile Include="AppLog.cs" />
-    <Compile Include="AsyncUtil.cs" />
     <Compile Include="AutoParkSetting.cs" />
     <Compile Include="Camera\CameraFactory.cs" />
     <Compile Include="Camera\DummyCamera.cs" />

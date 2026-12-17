@@ -24,7 +24,7 @@ Non ci sono problemi architetturali gravi.
 | 2.1 | `Mat` non rilasciati in `ArucoDetector` | Risolto (c2000cb) |
 | 2.2 | `HttpClient` creato a ogni chiamata | Risolto (c2000cb) |
 | 3.1 | Eccezioni non registrate, nessun log persistente | Risolto (c13444e, branch `applog-errors`) |
-| 3.2 | `AsyncUtil.RunSync` blocca la UI | **Aperto** |
+| 3.2 | `AsyncUtil.RunSync` blocca la UI | Risolto (branch `applog-errors`) |
 | 4 | Codice morto e namespace | Risolto (c2000cb, 06007df) |
 | 4 | `MainForm.cs` troppo grande | **Aperto**, e il file è cresciuto |
 | 5 | Validazione TLS disattivata per tutto il processo | Risolto (06007df): l'eccezione vale solo per la camera |
@@ -102,15 +102,16 @@ Restano fuori `Console.WriteLine` in `ArucoDetector.Detect3DPositions`, codice n
 i `catch { }` attorno a `StopAnyMovement` nei percorsi di errore, che registra già da sé
 ogni comando fallito.
 
-### 3.2 `AsyncUtil.RunSync` blocca la UI — APERTO
-`RunSync` è ancora usato in due punti:
-- `SettingsForm` (anteprima della camera, con `LoadWithRetryAsync`);
-- `EditCommand.btTest_Click` (test del comando URL).
+### 3.2 `AsyncUtil.RunSync` blocca la UI — RISOLTO
+`RunSync` bloccava il thread dell'interfaccia in due punti:
+- `SettingsForm.btPreview_Click`, l'anteprima della camera: fino a ~20 s con RTSP;
+- `EditCommand.btTest_Click`, il test del comando URL: fino a 100 s se il dispositivo non
+  risponde.
 
-Non va in deadlock, ma l'interfaccia resta bloccata finché la rete non risponde.
-
-Rimedio: rendere gli handler `async void` con `await`, con il cursore di attesa e il pulsante
-disabilitato durante la chiamata.
+Ora i due handler sono `async void` e usano `await`. Durante l'attesa il pulsante è
+disabilitato e c'è il cursore di attesa; se la finestra viene chiusa nel frattempo, il
+risultato viene scartato. L'anteprima gira con `Task.Run`, perché alcune camere fanno lavoro
+sincrono prima del primo `await`. `AsyncUtil.cs` non era più usato ed è stato rimosso.
 
 ---
 
@@ -145,6 +146,5 @@ validazione normale.
 
 ## Prossimi passi suggeriti
 
-1. Togliere `AsyncUtil.RunSync` da `SettingsForm` ed `EditCommand` (3.2).
-2. Sostituire la reflection su `ImageRectangle` con il calcolo manuale (1.3).
-3. Scomporre `MainForm.cs` (4), insieme al prossimo intervento sulla UI.
+1. Sostituire la reflection su `ImageRectangle` con il calcolo manuale (1.3).
+2. Scomporre `MainForm.cs` (4), insieme al prossimo intervento sulla UI.
