@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Diagnostics;
 using System.Drawing;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -34,6 +33,7 @@ namespace VisualMountParking.Camera
         }
 
         string _URL;
+        private readonly LogOnChange _log = new LogOnChange("Camera URL");
 
         public void Initialize(string settings)
         {
@@ -48,12 +48,13 @@ namespace VisualMountParking.Camera
                 {
                     if (!response.IsSuccessStatusCode)
                     {
-                        Debug.WriteLine($"UrlCamera.LoadImageAsync: HTTP {(int)response.StatusCode} {response.ReasonPhrase} for '{WebUtils.MaskSecrets(_URL)}'");
+                        _log.Failure($"HTTP {(int)response.StatusCode} {response.ReasonPhrase} da '{WebUtils.MaskSecrets(_URL)}'");
                         return Resources.error;
                     }
                     using (var stream = await response.Content.ReadAsStreamAsync())
                     using (var image = Image.FromStream(stream))
                     {
+                        _log.Success();
                         if (image is Bitmap bmp)
                             return (Bitmap)bmp.Clone();
                         return new Bitmap(image);
@@ -62,7 +63,7 @@ namespace VisualMountParking.Camera
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"UrlCamera.LoadImageAsync failed for '{WebUtils.MaskSecrets(_URL)}': {ex.GetType().Name}: {ex.Message}");
+                _log.Failure($"immagine non caricata da '{WebUtils.MaskSecrets(_URL)}': {ex.GetType().Name}: {ex.Message}");
                 return Resources.error;
             }
         }

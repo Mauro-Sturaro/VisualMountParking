@@ -23,7 +23,7 @@ Non ci sono problemi architetturali gravi.
 | 1.3 | `ImageRectangle` letto via reflection | **Aperto** |
 | 2.1 | `Mat` non rilasciati in `ArucoDetector` | Risolto (c2000cb) |
 | 2.2 | `HttpClient` creato a ogni chiamata | Risolto (c2000cb) |
-| 3.1 | Eccezioni non registrate, nessun log persistente | Risolto in parte (c13444e): restano dei catch che scrivono solo in `Debug` |
+| 3.1 | Eccezioni non registrate, nessun log persistente | Risolto (c13444e, branch `applog-errors`) |
 | 3.2 | `AsyncUtil.RunSync` blocca la UI | **Aperto** |
 | 4 | Codice morto e namespace | Risolto (c2000cb, 06007df) |
 | 4 | `MainForm.cs` troppo grande | **Aperto**, e il file è cresciuto |
@@ -75,23 +75,32 @@ timeout di 10 s (il default è 100 s) e disattiva la cache.
 
 ## 3. Robustezza e gestione degli errori
 
-### 3.1 Eccezioni non registrate — RISOLTO IN PARTE
+### 3.1 Eccezioni non registrate — RISOLTO
 Oggi ci sono:
 - `AppLog`, un log persistente su file con pulizia dei file vecchi;
 - un gestore globale delle eccezioni;
 - il log dell'AutoPark visibile anche in `LogForm`;
 - per `RtspCamera`, connessioni, errori e riconnessioni scritti in `AppLog`.
 
-Alcuni catch scrivono ancora solo in `Debug.WriteLine`, quindi in produzione non lasciano
-traccia:
-- `UrlCamera.LoadImageAsync` e `FileCamera.LoadImageAsync` (immagine non caricata);
-- `AutoPark.ConnectCamera` (passaggio a `DummyCamera`);
-- `MainForm.btLightON_Click` / `btLightOFF_Click` (comando della luce fallito: l'utente non
-  vede nessun errore).
+Sul branch `applog-errors` sono passati in `AppLog` anche i catch che scrivevano solo in
+`Debug.WriteLine`:
+- camera URL e file: immagine non caricata, risposta HTTP non riuscita;
+- `AutoPark.ConnectCamera`: camera non inizializzata (passaggio a `DummyCamera`);
+- montatura: errori del driver nelle letture in polling (`Connected`, stato, singole
+  proprietà di posizione e sito), comandi di stop falliti, tracking non disattivato,
+  secondo `AbortSlew` dopo lo stop, inizio e fine del park;
+- comandi della luce: esito, errore HTTP o eccezione (prima non veniva controllato nemmeno
+  il codice di risposta);
+- chiusura dell'app: stop o disconnessione della montatura falliti.
 
-Rimedio: usare `AppLog.Warning`/`AppLog.Error` in questi punti. Il fallimento della camera
-URL va limitato, per esempio scrivendo solo i cambi di stato, per non riempire il log a ogni
-tick da 250 ms.
+Per le operazioni in polling (immagine ogni 250 ms, stato della montatura ogni 500 ms) la
+classe `LogOnChange` scrive un errore solo quando compare o cambia, e poi una riga
+"di nuovo OK" quando l'operazione torna a funzionare. Così il log resta leggibile anche
+con la camera spenta per tutta la notte o con un driver che non implementa una proprietà.
+
+Restano fuori `Console.WriteLine` in `ArucoDetector.Detect3DPositions`, codice non usato, e
+i `catch { }` attorno a `StopAnyMovement` nei percorsi di errore, che registra già da sé
+ogni comando fallito.
 
 ### 3.2 `AsyncUtil.RunSync` blocca la UI — APERTO
 `RunSync` è ancora usato in due punti:
@@ -136,8 +145,6 @@ validazione normale.
 
 ## Prossimi passi suggeriti
 
-1. Scrivere in `AppLog` gli errori della camera URL/file, di `ConnectCamera` e dei comandi
-   della luce (3.1). Basso rischio, utile per diagnosticare i problemi notturni.
-2. Togliere `AsyncUtil.RunSync` da `SettingsForm` ed `EditCommand` (3.2).
-3. Sostituire la reflection su `ImageRectangle` con il calcolo manuale (1.3).
-4. Scomporre `MainForm.cs` (4), insieme al prossimo intervento sulla UI.
+1. Togliere `AsyncUtil.RunSync` da `SettingsForm` ed `EditCommand` (3.2).
+2. Sostituire la reflection su `ImageRectangle` con il calcolo manuale (1.3).
+3. Scomporre `MainForm.cs` (4), insieme al prossimo intervento sulla UI.

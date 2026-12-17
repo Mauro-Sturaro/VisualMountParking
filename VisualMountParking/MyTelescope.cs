@@ -4,7 +4,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using System.Diagnostics;
 using System.Text;
 
 namespace VisualMountParking
@@ -15,6 +14,8 @@ namespace VisualMountParking
     internal class MyTelescope
     {  
         string _DriverName;
+        // Errori delle letture in polling (stato e posizione): solo quando cambiano
+        private readonly LogOnChange _pollLog = new LogOnChange("Montatura");
         Telescope _Telescope;
         private Dictionary<TelescopeAxes, IAxisRates> _ValidRates = new Dictionary<TelescopeAxes, IAxisRates>();
 
@@ -30,14 +31,16 @@ namespace VisualMountParking
                     return false;
                 try
                 {
-                    return _Telescope.Connected;
+                    var connected = _Telescope.Connected;
+                    _pollLog.Success("Connected");
+                    return connected;
                 }
                 catch (Exception ex)
                 {
                     // il driver ASCOM può lanciare se la montatura si disconnette a runtime
                     // (es. persa la porta seriale/rete): trattarlo come "non connesso" invece
                     // di propagare, dato che questa property è pollata anche da timerMountStat_Tick
-                    Debug.WriteLine($"IsTelescopeConnected: driver threw while reading Connected: {ex}");
+                    _pollLog.Failure($"{ex.GetType().Name}: {ex.Message}", "Connected");
                     return false;
                 }
             }
@@ -51,17 +54,21 @@ namespace VisualMountParking
                     return TelescopeState.Disconnected;
                 try
                 {
+                    TelescopeState state;
                     if (_Telescope.AtPark)
-                        return TelescopeState.AtPark;
-                    if (_Telescope.Slewing || _Telescope.Tracking)
-                        return TelescopeState.Moving;
-                    return TelescopeState.Quiet;
+                        state = TelescopeState.AtPark;
+                    else if (_Telescope.Slewing || _Telescope.Tracking)
+                        state = TelescopeState.Moving;
+                    else
+                        state = TelescopeState.Quiet;
+                    _pollLog.Success("stato");
+                    return state;
                 }
                 catch (Exception ex)
                 {
                     // Letta in polling dal timer di stato: un errore del driver non deve
                     // far cadere l'applicazione.
-                    Debug.WriteLine($"TelescopeState: driver threw: {ex.Message}");
+                    _pollLog.Failure($"{ex.GetType().Name}: {ex.Message}", "stato");
                     return TelescopeState.Unknown;
                 }
             }
@@ -78,12 +85,12 @@ namespace VisualMountParking
                 return null;
             return new MountPosition
             {
-                RightAscension = TryRead(() => _Telescope.RightAscension),
-                Declination = TryRead(() => _Telescope.Declination),
-                Altitude = TryRead(() => _Telescope.Altitude),
-                Azimuth = TryRead(() => _Telescope.Azimuth),
-                SideOfPier = TryRead(() => _Telescope.SideOfPier),
-                AtPark = TryRead(() => _Telescope.AtPark),
+                RightAscension = TryRead("RightAscension", () => _Telescope.RightAscension),
+                Declination = TryRead("Declination", () => _Telescope.Declination),
+                Altitude = TryRead("Altitude", () => _Telescope.Altitude),
+                Azimuth = TryRead("Azimuth", () => _Telescope.Azimuth),
+                SideOfPier = TryRead("SideOfPier", () => _Telescope.SideOfPier),
+                AtPark = TryRead("AtPark", () => _Telescope.AtPark),
             };
         }
 
@@ -99,23 +106,27 @@ namespace VisualMountParking
             return new MountSiteTime
             {
                 PcUtc = DateTime.UtcNow,
-                MountUtc = TryRead(() => _Telescope.UTCDate),
-                SiderealTime = TryRead(() => _Telescope.SiderealTime),
-                SiteLatitude = TryRead(() => _Telescope.SiteLatitude),
-                SiteLongitude = TryRead(() => _Telescope.SiteLongitude),
-                EquatorialSystem = TryRead(() => _Telescope.EquatorialSystem),
+                MountUtc = TryRead("UTCDate", () => _Telescope.UTCDate),
+                SiderealTime = TryRead("SiderealTime", () => _Telescope.SiderealTime),
+                SiteLatitude = TryRead("SiteLatitude", () => _Telescope.SiteLatitude),
+                SiteLongitude = TryRead("SiteLongitude", () => _Telescope.SiteLongitude),
+                EquatorialSystem = TryRead("EquatorialSystem", () => _Telescope.EquatorialSystem),
             };
         }
 
-        private static T? TryRead<T>(Func<T> read) where T : struct
+        private T? TryRead<T>(string name, Func<T> read) where T : struct
         {
             try
             {
-                return read();
+                var value = read();
+                _pollLog.Success(name);
+                return value;
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"GetPosition: driver threw: {ex.Message}");
+                // Alcuni driver non implementano tutte le proprietà: l'errore viene scritto
+                // una volta sola, non a ogni lettura del timer.
+                _pollLog.Failure($"{ex.GetType().Name}: {ex.Message}", name);
                 return null;
             }
         }
@@ -174,9 +185,9 @@ namespace VisualMountParking
             if (!IsTelescopeConnected)
                 return;
             // Ogni comando è indipendente: se uno fallisce si provano comunque gli altri
-            try { _Telescope.MoveAxis(TelescopeAxes.axisPrimary, 0); } catch (Exception ex) { Debug.WriteLine($"StopAnyMovement MoveAxis RA: {ex.Message}"); }
-            try { _Telescope.MoveAxis(TelescopeAxes.axisSecondary, 0); } catch (Exception ex) { Debug.WriteLine($"StopAnyMovement MoveAxis DEC: {ex.Message}"); }
-            try { _Telescope.AbortSlew(); } catch (Exception ex) { Debug.WriteLine($"StopAnyMovement AbortSlew: {ex.Message}"); }
+            try { _Telescope.MoveAxis(TelescopeAxes.axisPrimary, 0); } catch (Exception ex) { AppLog.Warning($"Stop: MoveAxis RA 0 fallito: {ex.Message}"); }
+            try { _Telescope.MoveAxis(TelescopeAxes.axisSecondary, 0); } catch (Exception ex) { AppLog.Warning($"Stop: MoveAxis DEC 0 fallito: {ex.Message}"); }
+            try { _Telescope.AbortSlew(); } catch (Exception ex) { AppLog.Warning($"Stop: AbortSlew fallito: {ex.Message}"); }
             SetTrackingOff();
         }
 
@@ -191,7 +202,7 @@ namespace VisualMountParking
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"SetTrackingOff: {ex.Message}");
+                AppLog.Warning($"Tracking non disattivato: {ex.Message}");
             }
         }
 
@@ -244,7 +255,7 @@ namespace VisualMountParking
             if (_Telescope.Slewing)
             {
                 _Telescope.AbortSlew();
-                Debug.WriteLine("ERROR: Move 0 failed");
+                AppLog.Warning($"Asse {axis} ancora in movimento 100 ms dopo lo stop: inviato un secondo AbortSlew");
             }
         }
 
@@ -320,9 +331,9 @@ namespace VisualMountParking
             SetTrackingOff(); // valid only when unparked
             await Task.Run(() =>
             {
-                Debug.WriteLine($"[{DateTime.Now}]Start Park command");
+                AppLog.Info("Park: comando inviato alla montatura");
                 _Telescope.Park();
-                Debug.WriteLine($"[{DateTime.Now}]End Park command");
+                AppLog.Info("Park: comando completato");
             });
 
         }

@@ -42,7 +42,7 @@ namespace VisualMountParking
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"ConnectCamera failed for '{config.CameraName}': {ex}");
+                AppLog.Error($"Camera '{config.CameraName}' non inizializzata, nessuna immagine disponibile", ex);
                 _Camera = CameraFactory.Instance.GetCamera("None");
             }
         }

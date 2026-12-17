@@ -356,36 +356,34 @@ namespace VisualMountParking
 
         private async void btLightON_ClickAsync(object sender, EventArgs e)
         {
-            if (config.LightOnCommand == null || string.IsNullOrWhiteSpace(config.LightOnCommand.Uri))
-                return;
-            btLightON.Enabled = false;
-            try
-            {
-
-                var result = await _WebUtils.RunCommandURIAsync(config.LightOnCommand);
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine(ex.Message);
-            }
-            btLightON.Enabled = true;
+            await SendLightCommandAsync(btLightON, config.LightOnCommand, "Light ON");
         }
 
         private async void btLightOFF_Click(object sender, EventArgs e)
         {
-            if (config.LightOffCommand == null || string.IsNullOrWhiteSpace(config.LightOffCommand.Uri))
+            await SendLightCommandAsync(btLightOFF, config.LightOffCommand, "Light OFF");
+        }
+
+        private async Task SendLightCommandAsync(Button button, CommandUri command, string name)
+        {
+            if (command == null || string.IsNullOrWhiteSpace(command.Uri))
                 return;
-            btLightOFF.Enabled = false;
+            button.Enabled = false;
             try
             {
-
-                var result = await _WebUtils.RunCommandURIAsync(config.LightOffCommand);
+                using (var result = await _WebUtils.RunCommandURIAsync(command))
+                {
+                    if (result.IsSuccessStatusCode)
+                        AppLog.Info($"{name}: comando inviato ({(int)result.StatusCode})");
+                    else
+                        AppLog.Warning($"{name}: HTTP {(int)result.StatusCode} {result.ReasonPhrase} da '{WebUtils.MaskSecrets(command.Uri)}'");
+                }
             }
             catch (Exception ex)
             {
-                Debug.WriteLine(ex.Message);
+                AppLog.Error($"{name}: comando non inviato a '{WebUtils.MaskSecrets(command.Uri)}'", ex);
             }
-            btLightOFF.Enabled = true;
+            button.Enabled = true;
         }
 
         CancellationTokenSource _CancellationTokenSource = new CancellationTokenSource();
@@ -672,7 +670,7 @@ namespace VisualMountParking
             }
             catch (Exception ex)
             {
-                Debug.WriteLine($"MainForm_FormClosing: {ex.Message}");
+                AppLog.Warning($"Chiusura: stop o disconnessione della montatura falliti: {ex.Message}");
             }
         }
 
