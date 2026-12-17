@@ -1,5 +1,4 @@
-﻿//using Accord.Controls;
-using ASCOM.DriverAccess;
+﻿using ASCOM.DriverAccess;
 using System;
 using System.Collections.Generic;
 using System.ComponentModel;
@@ -126,10 +125,7 @@ namespace VisualMountParking
         private void btSave_Click(object sender, EventArgs e)
         {
             CopyFormToConfig();
-
-            //DialogResult = DialogResult.OK;
             Config.Save();
-            //this.Close();
         }
 
 
@@ -330,17 +326,6 @@ namespace VisualMountParking
             Config.CameraName = newType;
             Config.CameraSettings = Config.GetCameraSettingsFor(newType);
             txtSource.Text = Config.CameraSettings;
-            //switch (Config.SourceType)
-            //{
-            //    case ImageSourceType.File:
-            //        lblSource.Text = "Path:";
-            //        txtSource.AutoCompleteSource = AutoCompleteSource.FileSystem;
-            //        break;
-            //    case ImageSourceType.URL:
-            //        lblSource.Text = "URL:";
-            //        txtSource.AutoCompleteSource = AutoCompleteSource.HistoryList;
-            //        break;
-            //}
         }
 
         private void btLightOn_Click(object sender, EventArgs e)
@@ -393,7 +378,6 @@ namespace VisualMountParking
 
         private void SettingsForm_FormClosing(object sender, FormClosingEventArgs e)
         {
-            //StoreMoveSettings();
         }
 
         private void btSetAsReference_Click(object sender, EventArgs e)

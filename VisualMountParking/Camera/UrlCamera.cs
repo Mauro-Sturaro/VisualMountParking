@@ -14,8 +14,8 @@ namespace VisualMountParking.Camera
         // Un solo HttpClient condiviso: l'immagine viene ricaricata periodicamente (polling),
         // un'istanza per chiamata esaurirebbe le porte TCP disponibili nel lungo periodo.
         // La telecamera Reolink in rete locale usa un certificato self-signed: il bypass della
-        // validazione è scoped a questo HttpClient (unico usato per parlare con la camera),
-        // non a livello di processo come con ServicePointManager.
+        // validazione vale solo per questo HttpClient (usato solo per la camera), non per
+        // tutto il processo come farebbe ServicePointManager.
         private static readonly HttpClient _httpClient = CreateHttpClient();
 
         private static HttpClient CreateHttpClient()
@@ -24,8 +24,8 @@ namespace VisualMountParking.Camera
             {
                 ServerCertificateCustomValidationCallback = (message, cert, chain, sslPolicyErrors) => true
             });
-            // Il default di HttpClient è 100 s: con una camera bloccata AutoPark restava fermo
-            // per quasi due minuti su una singola acquisizione.
+            // Il default di HttpClient è 100 s: con una camera bloccata l'AutoPark resterebbe
+            // fermo per quasi due minuti su una singola acquisizione.
             client.Timeout = TimeSpan.FromSeconds(10);
             // Ogni snapshot deve essere nuovo, mai una copia in cache
             client.DefaultRequestHeaders.CacheControl = new CacheControlHeaderValue { NoCache = true };

@@ -17,19 +17,15 @@ namespace VisualMountParking.Markers
 
         private static readonly Dictionary ArucoDict = ArucoUtilities.ArucoDict;
 
-        //Mat cameraMatrix;
-        //Mat distortionMatrix;
-
         public void Initialize()
         {
             #region Initialize Aruco parameters for markers detection
-            //ArucoParameters = new DetectorParameters();
             ArucoParameters = DetectorParameters.GetDefault();
 
             if (ArucoParameters.MarkerBorderBits != 1)
                 throw new Exception("Check EmguCV version, 4.9.1 seems buggy");
 
-            //// Regoliamo quali rettangoli vede
+            // Regoliamo quali rettangoli vede
             ArucoParameters.MinMarkerPerimeterRate = 0.06;
             ArucoParameters.MaxMarkerPerimeterRate = 0.1;
             ArucoParameters.MinCornerDistanceRate = 0.15;
@@ -41,25 +37,7 @@ namespace VisualMountParking.Markers
             // ed infine la robustezza agli errori
             ArucoParameters.MaxErroneousBitsInBorderRate = 0.8;
             ArucoParameters.ErrorCorrectionRate = 1;
-
-
             #endregion
-
-            //#region Initialize Camera calibration matrix with distortion coefficients 
-            //// Calibration done with https://docs.opencv.org/3.4.3/d7/d21/tutorial_interactive_calibration.html
-            //string cameraConfigurationFile = "c:\\temp\\cameraParameters.xml";
-            //FileStorage fs = new FileStorage(cameraConfigurationFile, FileStorage.Mode.Read);
-            //if (!fs.IsOpened)
-            //{
-            //	Console.WriteLine("Could not open configuration file " + cameraConfigurationFile);
-            //	return;
-            //}
-            //cameraMatrix = new Mat(new Size(3, 3), DepthType.Cv32F, 1);
-            //distortionMatrix = new Mat(1, 8, DepthType.Cv32F, 1);
-            //fs["cameraMatrix"].ReadMat(cameraMatrix);
-            //fs["dist_coeffs"].ReadMat(distortionMatrix);
-            //#endregion
-
         }
 
         public Bitmap DrawMarkers(Bitmap image, bool showRejected = false)
@@ -97,7 +75,6 @@ namespace VisualMountParking.Markers
                     if (ids.Size > 0)
                     {
                         ArucoInvoke.DrawDetectedMarkers(frame, corners, ids, new MCvScalar(0, 0, 255));
-                        // Detect3DPositions(frame, ids, corners);
                     }
                 }
             }
@@ -131,21 +108,6 @@ namespace VisualMountParking.Markers
 
             #endregion
 
-            //#region test draw
-
-
-            //var criteria = new MCvTermCriteria(30, 0.001);
-            //var corners2 = corners[0];
-
-            //var objp = CV np.zeros((6 * 7, 3), np.float32)
-
-            //CvInvoke.CornerSubPix(frame, corners2, new Size(11, 11), new Size(-1, -1), criteria);
-            //CvInvoke.SolvePnP()
-
-            //#endregion
-
-            //return;
-
             #region Draw 3D orthogonal axis on markers using estimated pose
             for (int i = 0; i < ids.Size; i++)
             {
@@ -167,7 +129,6 @@ namespace VisualMountParking.Markers
                     tvecMat.CopyTo(values);
                     tvec.Push(values);
 
-                    // ArucoInvoke.DrawAxis(frame, cameraMatrix, distortionMatrix, rvec, tvec, markersLength * 0.5f);
                     Debug.WriteLine($"{i}) id={id} ({rvec[0]},{rvec[1]},{rvec[2]}) ({tvec[0]},{tvec[1]},{tvec[2]})");
                 }
             }

@@ -15,7 +15,7 @@ namespace VisualMountParking.Camera
     // fotogramma: così il buffer RTSP non si accumula e LoadImageAsync restituisce sempre
     // un'immagine recente. Non si usa ImageGrabbed/Start() di Emgu.CV: quel ciclo si ferma
     // per sempre alla prima Grab() fallita, mentre IsOpened resta true, e l'immagine
-    // rimaneva bloccata sul placeholder (o, peggio, sull'ultimo fotogramma ricevuto).
+    // resterebbe bloccata sul placeholder (o, peggio, sull'ultimo fotogramma ricevuto).
     internal class RtspCamera : ICamera
     {
         // Un fotogramma più vecchio di così non viene mai restituito come immagine valida:

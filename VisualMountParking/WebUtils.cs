@@ -19,8 +19,8 @@ namespace VisualMountParking
 		// ad ogni chiamata esaurisce le porte TCP disponibili nel lungo periodo (l'app fa polling
 		// periodico), vedi https://docs.microsoft.com/en-us/dotnet/fundamentals/networking/http/httpclient-guidelines
 		// La telecamera Reolink in rete locale usa un certificato self-signed: il bypass della
-		// validazione è scoped a questo HttpClient (unico usato per parlare con la camera),
-		// non a livello di processo come con ServicePointManager.
+		// validazione vale solo per questo HttpClient (usato per la camera e i dispositivi in
+		// rete locale), non per tutto il processo come farebbe ServicePointManager.
 		private static readonly HttpClient _httpClient = new HttpClient(new HttpClientHandler
 		{
 			ServerCertificateCustomValidationCallback = (message, cert, chain, sslPolicyErrors) => true

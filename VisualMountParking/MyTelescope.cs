@@ -176,7 +176,6 @@ namespace VisualMountParking
         {
             Disconnect();
             _DriverName = telescopeDriver;
-            //Connect();
         }
 
         internal void StopAnyMovement()
@@ -249,8 +248,8 @@ namespace VisualMountParking
         {
             _Telescope.MoveAxis(axis, 0);
             _Telescope.AbortSlew();
-            // Senza token: anche se l'operazione è stata annullata il controllo sotto
-            // deve essere eseguito (prima un annullamento lo saltava).
+            // Senza token: anche se l'operazione è stata annullata, il controllo sotto va
+            // eseguito comunque.
             await Task.Delay(100);
             if (_Telescope.Slewing)
             {
@@ -324,7 +323,7 @@ namespace VisualMountParking
             if (_Telescope.AtPark && !isTrackingStatus)
                 return;
 
-            if (_Telescope.AtPark) // is at park but Tracking is on, clean up tis strange situation
+            if (_Telescope.AtPark) // at park but with tracking on: clean up this strange situation
             {
                 _Telescope.Unpark();
             }

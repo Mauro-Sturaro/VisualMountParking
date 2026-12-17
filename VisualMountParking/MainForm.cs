@@ -149,8 +149,7 @@ namespace VisualMountParking
             picCurrent.Invalidate();
         }
 
-        // Il bordo segue ogni analisi dell'immagine, anche quelle fatte dall'AutoPark mentre
-        // il timer è fermo.
+        // Il bordo segue ogni analisi dell'immagine, comprese quelle fatte dall'AutoPark.
         private void _vpDriver_PositionChecked(object sender, EventArgs e)
         {
             if (IsDisposed || Disposing)
@@ -208,8 +207,8 @@ namespace VisualMountParking
                     else
                         _markersFinder = new MarkerMatchEngine(config.ReferenceImage2);
 
-                    // La montatura si disconnette solo se è cambiato il driver: prima ogni Apply
-                    // la disconnetteva, anche per modifiche che non la riguardano.
+                    // La montatura si disconnette solo se è cambiato il driver, non per modifiche
+                    // che non la riguardano.
                     if (!string.Equals(previousDriver, config.TelescopeDriver, StringComparison.OrdinalIgnoreCase))
                     {
                         AppLog.Info($"Telescope driver changed from '{previousDriver}' to '{config.TelescopeDriver}': disconnecting");

@@ -54,9 +54,9 @@ namespace VisualMountParking.Camera
 
         public void Dispose()
         {
-            // Lo scambio del riferimento avviene sotto lock, cosi' Capture_ImageGrabbed
-            // (che gira su un thread nativo separato) non puo' mai vedere ne' usare un
-            // oggetto a meta' smontato: o lo trova ancora valido, o lo trova gia' a null.
+            // Lo scambio del riferimento avviene sotto lock, così Capture_ImageGrabbed
+            // (che gira su un thread nativo separato) non può mai vedere né usare un
+            // oggetto a metà smontato: o lo trova ancora valido, o lo trova già a null.
             VideoCapture toDispose;
             lock (_lock)
             {

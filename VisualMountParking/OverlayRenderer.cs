@@ -7,8 +7,7 @@ using VisualMountParking.Markers;
 namespace VisualMountParking
 {
     /// <summary>
-    /// Disegno dell'overlay dei marker sull'immagine della camera: funzioni senza stato,
-    /// separate da MainForm.
+    /// Disegno dell'overlay dei marker sull'immagine della camera (funzioni senza stato).
     /// </summary>
     internal static class OverlayRenderer
     {
@@ -36,8 +35,8 @@ namespace VisualMountParking
         /// <summary>
         /// Rettangolo in cui la PictureBox disegna l'immagine in modalità Zoom: l'immagine viene
         /// scalata per stare tutta nel controllo mantenendo le proporzioni, e centrata. Stesso
-        /// calcolo (con gli stessi arrotondamenti) della proprietà interna
-        /// PictureBox.ImageRectangle, che prima veniva letta via reflection.
+        /// calcolo, con gli stessi arrotondamenti, della proprietà PictureBox.ImageRectangle,
+        /// che non è pubblica.
         /// </summary>
         internal static Rectangle GetZoomImageRectangle(Rectangle client, Size image)
         {
