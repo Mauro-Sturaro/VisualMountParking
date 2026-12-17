@@ -20,7 +20,7 @@ Non ci sono problemi architetturali gravi.
 |---|-------|-------|
 | 1.1 | Formula di convergenza dell'AutoPark | Risolto (f35a80c) |
 | 1.2 | `PositionTolerance` decimal/double | Risolto (06007df) |
-| 1.3 | `ImageRectangle` letto via reflection | **Aperto** |
+| 1.3 | `ImageRectangle` letto via reflection | Risolto (branch `code-review-followup`) |
 | 2.1 | `Mat` non rilasciati in `ArucoDetector` | Risolto (c2000cb) |
 | 2.2 | `HttpClient` creato a ogni chiamata | Risolto (c2000cb) |
 | 3.1 | Eccezioni non registrate, nessun log persistente | Risolto (c13444e, branch `code-review-followup`) |
@@ -51,13 +51,15 @@ Sono stati aggiunti anche:
 Ora è `double` in `Config`; la conversione in `decimal` avviene solo per i `NumericUpDown`
 in `SettingsForm`.
 
-### 1.3 `ImageRectangle` letto via reflection — APERTO
-`MainForm.GetStretch` legge la proprietà `internal` `PictureBox.ImageRectangle` via
-reflection per sapere dove viene disegnata l'immagine in modalità `Zoom`. Oggi funziona, ma
-dipende da un'API interna del framework.
+### 1.3 `ImageRectangle` letto via reflection — RISOLTO
+`MainForm.GetStretch` leggeva la proprietà `internal` `PictureBox.ImageRectangle` via
+reflection per sapere dove viene disegnata l'immagine in modalità `Zoom`, e quindi dipendeva
+da un'API interna del framework.
 
-Rimedio: calcolare il rettangolo a mano a partire dalle proporzioni dell'immagine e del
-controllo.
+Ora il rettangolo viene calcolato da `MainForm.GetZoomImageRectangle`: l'immagine è scalata
+per stare tutta nel controllo, mantenendo le proporzioni, e centrata. Il calcolo usa gli
+stessi arrotondamenti di WinForms; il confronto con la proprietà interna su 2800
+combinazioni di dimensioni di immagine e controllo non ha mostrato differenze.
 
 ---
 
@@ -146,5 +148,4 @@ validazione normale.
 
 ## Prossimi passi suggeriti
 
-1. Sostituire la reflection su `ImageRectangle` con il calcolo manuale (1.3).
-2. Scomporre `MainForm.cs` (4), insieme al prossimo intervento sulla UI.
+1. Scomporre `MainForm.cs` (4), insieme al prossimo intervento sulla UI.

@@ -5,7 +5,6 @@ using System.Diagnostics;
 using System.Diagnostics.Contracts;
 using System.Drawing;
 using System.Drawing.Imaging;
-using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Forms;
@@ -172,14 +171,29 @@ namespace VisualMountParking
             }
             else
             {
-                PropertyInfo irProperty = typeof(PictureBox).GetProperty("ImageRectangle", BindingFlags.GetProperty | BindingFlags.NonPublic | BindingFlags.Instance);
-                Rectangle rr = (Rectangle)irProperty.GetValue(pb, null);
+                var rr = GetZoomImageRectangle(pb.ClientRectangle, pb.Image.Size);
 
                 stretchX = (double)rr.Width / pb.Image.Width;
                 stretchY = (double)rr.Height / pb.Image.Height;
                 shiftX = rr.X;
                 shiftY = rr.Y;
             }
+        }
+
+        /// <summary>
+        /// Rettangolo in cui la PictureBox disegna l'immagine in modalità Zoom: l'immagine viene
+        /// scalata per stare tutta nel controllo mantenendo le proporzioni, e centrata. Stesso
+        /// calcolo (con gli stessi arrotondamenti) della proprietà interna
+        /// PictureBox.ImageRectangle, che prima veniva letta via reflection.
+        /// </summary>
+        internal static Rectangle GetZoomImageRectangle(Rectangle client, Size image)
+        {
+            if (image.Width <= 0 || image.Height <= 0)
+                return client;
+            float ratio = Math.Min((float)client.Width / image.Width, (float)client.Height / image.Height);
+            var width = (int)(image.Width * ratio);
+            var height = (int)(image.Height * ratio);
+            return new Rectangle((client.Width - width) / 2, (client.Height - height) / 2, width, height);
         }
 
         static readonly Pen penOk1 = new Pen(Color.DarkGreen, 3);
